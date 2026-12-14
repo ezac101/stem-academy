@@ -72,7 +72,7 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
             <div className="sheet-name">{data.school_name.toUpperCase()}</div>
             <div className="sheet-term">{data.term_name.toUpperCase()} TERM REPORT SHEET</div>
           </div>
-          <img className="sheet-logo" src="/branding/stem.png" alt="STEM Academy Jos" />
+          <img className="sheet-logo" src="/branding/stem.webp" alt="STEM Academy Jos" />
         </div>
 
         <div className="sheet-meta">

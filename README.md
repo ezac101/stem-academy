@@ -1,9 +1,11 @@
-# STEM Academy
+# STEM Academy — Result Management
 
-Term report management for STEM Academy Jos — Next.js, MUI, SQLite / Cloudflare D1.
+Enter scores, manage pupil records, and print end-of-term report sheets for STEM Academy Jos.
+
+**Run locally**
 
 ```bash
-npm install && npm run db:migrate && npm run dev
+npm install
+npm run db:migrate
+npm run dev
 ```
-
-Login: `admin123` (override with `ADMIN_PASSWORD`).
