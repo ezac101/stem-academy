@@ -25,7 +25,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { DeleteStudentButton, PupilRecordActionButtons } from "./PupilRecordActionButtons";
 
 type RecordData = NonNullable<Awaited<ReturnType<typeof getPupilRecordAction>>>;
 
@@ -112,9 +112,7 @@ export default function PupilRecordModal({
             <Typography color="text.secondary" textAlign="center">
               No results yet for this pupil.
             </Typography>
-            <Button color="error" onClick={() => setConfirm("pupil")}>
-              Delete student
-            </Button>
+            <DeleteStudentButton onClick={() => setConfirm("pupil")} />
           </Stack>
         )}
         {data && data.reports.length > 0 && (
@@ -141,17 +139,11 @@ export default function PupilRecordModal({
                     {report.class_name} · Grand total {report.grand_total} · {Number(report.performance_percentage).toFixed(2)}%{" "}
                     <StatusChip grade={report.performance_grade} />
                   </Typography>
-                  <Stack direction="row" spacing={1}>
-                    <Button component={Link} href={`/reports/${report.id}`} size="small">
-                      Open print sheet
-                    </Button>
-                    <Button color="error" size="small" onClick={() => setConfirm("report")}>
-                      Delete report
-                    </Button>
-                    <Button color="error" size="small" onClick={() => setConfirm("pupil")}>
-                      Delete student
-                    </Button>
-                  </Stack>
+                  <PupilRecordActionButtons
+                    reportId={report.id}
+                    onDeleteReport={() => setConfirm("report")}
+                    onDeleteStudent={() => setConfirm("pupil")}
+                  />
                 </Stack>
                 <DataTable minWidth={720} pageSize={8}>
                   <TableHead>

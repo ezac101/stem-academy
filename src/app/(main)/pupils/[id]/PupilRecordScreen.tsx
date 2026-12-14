@@ -1,6 +1,8 @@
 "use client";
 
-import { saveReportAction, updatePupilAction } from "@/app/actions";
+import { deletePupilAction, deleteReportAction, saveReportAction, updatePupilAction } from "@/app/actions";
+import ConfirmDelete from "@/components/ConfirmDelete";
+import { DeleteStudentButton, PupilRecordActionButtons } from "../PupilRecordActionButtons";
 import DataTable from "@/components/DataTable";
 import PageHeader from "@/components/PageHeader";
 import { formatClassName } from "@/lib/className";
@@ -22,7 +24,6 @@ import {
   TextField,
   Typography
 } from "@mui/material";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -100,6 +101,8 @@ export default function PupilRecordScreen({
   const [editingReport, setEditingReport] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState<"report" | "pupil" | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState(pupil.full_name);
   const [pupilNo, setPupilNo] = useState(displayPupilNo(pupil.pupil_no));
   const [classId, setClassId] = useState(pupil.current_class_id);
@@ -114,7 +117,9 @@ export default function PupilRecordScreen({
   const [termName, setTermName] = useState(report?.term_name ?? "First");
   const [reportClassId, setReportClassId] = useState(report?.class_id ?? "");
   const [numberInClass, setNumberInClass] = useState(String(report?.number_in_class ?? ""));
-  const [opened, setOpened] = useState(String(report?.times_opened ?? report?.times_present + report?.times_absent ?? ""));
+  const [opened, setOpened] = useState(
+    report ? String(report.times_opened ?? report.times_present + report.times_absent) : ""
+  );
   const [present, setPresent] = useState(String(report?.times_present ?? ""));
   const [nextTermBegins, setNextTermBegins] = useState(report?.next_term_begins ?? "");
   const [teacherComment, setTeacherComment] = useState(report?.teacher_comment ?? "");
@@ -252,17 +257,17 @@ export default function PupilRecordScreen({
       </Paper>
 
       {reports.length === 0 && (
-        <Typography color="text.secondary">No results yet for this pupil.</Typography>
+        <Stack spacing={2} alignItems={{ xs: "stretch", sm: "flex-start" }}>
+          <Typography color="text.secondary">No results yet for this pupil.</Typography>
+          <DeleteStudentButton onClick={() => setConfirm("pupil")} />
+        </Stack>
       )}
 
       {reports.length > 0 && report && (
         <Paper sx={{ p: { xs: 2, md: 3 }, border: "1px solid #E3EBF0", boxShadow: "none", borderRadius: "16px" }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} justifyContent="space-between" alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
             <Typography variant="h6">Term reports</Typography>
-            <Stack direction="row" spacing={1}>
-              <Button component={Link} href={`/reports/${report.id}`} size="small">
-                Open print sheet
-              </Button>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center" justifyContent={{ xs: "flex-start", sm: "flex-end" }}>
               {editingReport ? (
                 <>
                   <Button size="small" onClick={() => loadReport(report)} disabled={saving}>
@@ -279,6 +284,15 @@ export default function PupilRecordScreen({
               )}
             </Stack>
           </Stack>
+          {!editingReport && report && (
+            <Box sx={{ mb: 2 }}>
+              <PupilRecordActionButtons
+                reportId={report.id}
+                onDeleteReport={() => setConfirm("report")}
+                onDeleteStudent={() => setConfirm("pupil")}
+              />
+            </Box>
+          )}
           <Tabs
             value={tab}
             onChange={(_, value) => {
@@ -442,6 +456,43 @@ export default function PupilRecordScreen({
           {error}
         </Typography>
       )}
+
+      <ConfirmDelete
+        open={confirm === "report"}
+        title="Delete this report?"
+        message="Permanently delete this term result. The student record is kept. This cannot be undone."
+        loading={deleting}
+        onClose={() => setConfirm(null)}
+        onConfirm={async () => {
+          if (!report) return;
+          setDeleting(true);
+          try {
+            await deleteReportAction(report.id);
+            setConfirm(null);
+            router.push(`/pupils/${pupil.id}`);
+            router.refresh();
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
+      <ConfirmDelete
+        open={confirm === "pupil"}
+        title="Delete this student?"
+        message="Permanently delete this student and every report saved for them. This cannot be undone."
+        loading={deleting}
+        onClose={() => setConfirm(null)}
+        onConfirm={async () => {
+          setDeleting(true);
+          try {
+            await deletePupilAction(pupil.id);
+            router.push("/pupils");
+            router.refresh();
+          } finally {
+            setDeleting(false);
+          }
+        }}
+      />
     </Stack>
   );
 }
