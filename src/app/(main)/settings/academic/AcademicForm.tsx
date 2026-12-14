@@ -1,13 +1,19 @@
 "use client";
 
 import { saveAcademicAction } from "@/app/actions";
-import { filterSessionsForUi } from "@/lib/sessionLabels";
+import {
+  buildSessionLabelOptions,
+  DEFAULT_SESSION_LABEL,
+  isAllowedSessionLabel
+} from "@/lib/sessionLabels";
 import type { Session, Settings, Term } from "@/lib/types";
 import { Box, Button, MenuItem, Paper } from "@mui/material";
 import { useMemo, useState } from "react";
 import Field from "../Field";
 import SaveBanner from "../SaveBanner";
 import SectionHeader from "../SectionHeader";
+
+const TERM_NAMES = ["First", "Second", "Third"];
 
 export default function AcademicForm({
   settings,
@@ -22,13 +28,26 @@ export default function AcademicForm({
   next_term_begins: string;
   times_opened: number;
 }) {
-  const [sessionId, setSessionId] = useState(settings?.current_session_id ?? "");
-  const [termId, setTermId] = useState(settings?.current_term_id ?? "");
+  const currentSession = sessions.find((s) => s.id === settings?.current_session_id);
+  const currentTerm = terms.find((t) => t.id === settings?.current_term_id);
+  const labels = useMemo(
+    () => buildSessionLabelOptions(sessions.map((s) => s.label)),
+    [sessions]
+  );
+  const [sessionLabel, setSessionLabel] = useState(() => {
+    if (currentSession && isAllowedSessionLabel(currentSession.label)) return currentSession.label;
+    return labels.includes(DEFAULT_SESSION_LABEL) ? DEFAULT_SESSION_LABEL : (labels[0] ?? "");
+  });
+  const [termName, setTermName] = useState(currentTerm?.name ?? "First");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const sessionList = useMemo(() => filterSessionsForUi(sessions), [sessions]);
-  const filteredTerms = useMemo(() => terms.filter((t) => t.session_id === sessionId), [terms, sessionId]);
+
+  const sessionTerms = useMemo(() => {
+    const session = sessions.find((s) => s.label === sessionLabel);
+    const fromDb = session ? terms.filter((t) => t.session_id === session.id).map((t) => t.name) : [];
+    return fromDb.length ? fromDb : TERM_NAMES;
+  }, [sessions, terms, sessionLabel]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -37,8 +56,8 @@ export default function AcademicForm({
     try {
       const data = new FormData(e.currentTarget);
       await saveAcademicAction({
-        current_session_id: sessionId,
-        current_term_id: termId,
+        session_label: sessionLabel,
+        term_name: termName,
         next_term_begins: String(data.get("next_term_begins")),
         times_opened: Number(data.get("times_opened"))
       });
@@ -64,17 +83,25 @@ export default function AcademicForm({
       <SaveBanner saved={saved} error={error} />
       <Paper sx={{ p: 3, borderRadius: "16px", border: "1px solid #E3EBF0", boxShadow: "none", maxWidth: 720 }}>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
-          <Field select label="Current session" value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
-            {sessionList.map((s) => (
-              <MenuItem key={s.id} value={s.id}>
-                {s.label}
+          <Field
+            select
+            label="Current session"
+            value={sessionLabel}
+            onChange={(e) => {
+              setSessionLabel(e.target.value);
+              if (!TERM_NAMES.includes(termName)) setTermName("First");
+            }}
+          >
+            {labels.map((label) => (
+              <MenuItem key={label} value={label}>
+                {label}
               </MenuItem>
             ))}
           </Field>
-          <Field select label="Current term" value={termId} onChange={(e) => setTermId(e.target.value)}>
-            {filteredTerms.map((t) => (
-              <MenuItem key={t.id} value={t.id}>
-                {t.name}
+          <Field select label="Current term" value={termName} onChange={(e) => setTermName(e.target.value)}>
+            {sessionTerms.map((name) => (
+              <MenuItem key={name} value={name}>
+                {name}
               </MenuItem>
             ))}
           </Field>

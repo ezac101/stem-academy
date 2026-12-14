@@ -5,7 +5,9 @@ import {
   deletePupil,
   deleteReport,
   deleteSubject,
+  ensureSession,
   getPupilRecord,
+  listTerms,
   previewOrSaveReport,
   saveClassSuffixes,
   saveSettings,
@@ -14,6 +16,7 @@ import {
   setTermNextBegins,
   updatePupil
 } from "@/lib/queries";
+import { isAllowedSessionLabel } from "@/lib/sessionLabels";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -80,17 +83,25 @@ export async function saveSchoolAction(form: { name: string; footer_year: string
 }
 
 export async function saveAcademicAction(form: {
-  current_session_id: string;
-  current_term_id: string;
+  session_label: string;
+  term_name: string;
   next_term_begins: string;
   times_opened: number;
 }) {
+  const label = form.session_label.trim();
+  if (!isAllowedSessionLabel(label)) {
+    throw new Error("That session is not available.");
+  }
+  const session = await ensureSession(label);
+  const terms = await listTerms(session.id);
+  const term = terms.find((t) => t.name === form.term_name);
+  if (!term) throw new Error("Choose a term.");
   await saveSettings({
-    current_session_id: form.current_session_id,
-    current_term_id: form.current_term_id
+    current_session_id: session.id,
+    current_term_id: term.id
   });
   await saveTerm({
-    id: form.current_term_id,
+    id: term.id,
     next_term_begins: form.next_term_begins,
     times_opened: form.times_opened
   });
