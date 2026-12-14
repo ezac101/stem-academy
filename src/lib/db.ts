@@ -30,15 +30,23 @@ function applySqliteMigrations(database: SqliteHandle) {
   const exists = database
     .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='school_settings'")
     .get();
-  if (exists) return;
-
-  const dir = path.join(process.cwd(), "migrations");
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-  for (const file of files) {
-    database.exec(fs.readFileSync(path.join(dir, file), "utf8"));
+  if (!exists) {
+    const dir = path.join(process.cwd(), "migrations");
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+    for (const file of files) {
+      database.exec(fs.readFileSync(path.join(dir, file), "utf8"));
+    }
+  }
+  const cols = database.prepare("PRAGMA table_info(reports)").all() as { name: string }[];
+  const names = new Set(cols.map((c) => c.name));
+  if (!names.has("teacher_comment")) {
+    database.exec("ALTER TABLE reports ADD COLUMN teacher_comment TEXT NOT NULL DEFAULT ''");
+  }
+  if (!names.has("principal_comment")) {
+    database.exec("ALTER TABLE reports ADD COLUMN principal_comment TEXT NOT NULL DEFAULT ''");
   }
 }
 

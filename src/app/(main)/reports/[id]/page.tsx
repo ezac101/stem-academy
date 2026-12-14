@@ -38,7 +38,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         grand_total: report.grand_total,
         created_at: report.created_at,
         scores: report.scores,
-        gradeBands
+        gradeBands,
+        teacher_comment: report.teacher_comment ?? "",
+        principal_comment: report.principal_comment ?? ""
       }}
     />
   );

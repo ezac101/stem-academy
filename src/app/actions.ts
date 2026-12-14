@@ -56,6 +56,8 @@ export type ResultEntryPayload = {
   times_opened: number;
   times_present: number;
   next_term_begins: string;
+  teacher_comment: string;
+  principal_comment: string;
   scores: ScoreInput[];
 };
 

@@ -343,6 +343,8 @@ export async function getReport(id: string) {
     next_term_begins: string;
     school_name: string;
     footer_year: string;
+    teacher_comment?: string;
+    principal_comment?: string;
   }>(
     `SELECT r.*, p.full_name, p.pupil_no, ${CLASS_NAME_SQL} AS class_name, s.label AS session_label,
             t.name AS term_name, t.times_opened, t.next_term_begins,
@@ -394,10 +396,14 @@ export async function previewOrSaveReport(input: {
   times_opened: number;
   times_present: number;
   next_term_begins?: string;
+  teacher_comment?: string;
+  principal_comment?: string;
   scores: ScoreInput[];
   persist: boolean;
   pupil_id?: string;
 }) {
+  const teacherComment = (input.teacher_comment ?? "").trim();
+  const principalComment = (input.principal_comment ?? "").trim();
   const db = await getDb();
   const klass = await db.first<ClassRow>("SELECT * FROM classes WHERE id = ?", [input.class_id]);
   const session = await ensureSession(input.session_label);
@@ -510,7 +516,8 @@ export async function previewOrSaveReport(input: {
     existingReport
       ? {
           sql: `UPDATE reports SET class_id=?, session_id=?, number_in_class=?, times_present=?, times_absent=?,
-                grand_total=?, performance_percentage=?, performance_grade=?, status='saved', updated_at=?
+                grand_total=?, performance_percentage=?, performance_grade=?, teacher_comment=?, principal_comment=?,
+                status='saved', updated_at=?
                 WHERE id=?`,
           binds: [
             input.class_id,
@@ -521,14 +528,16 @@ export async function previewOrSaveReport(input: {
             grand_total,
             performance_percentage,
             performance.grade,
+            teacherComment,
+            principalComment,
             now,
             reportId
           ]
         }
       : {
           sql: `INSERT INTO reports (id, pupil_id, class_id, session_id, term_id, number_in_class, times_present, times_absent,
-                grand_total, performance_percentage, performance_grade, status, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?)`,
+                grand_total, performance_percentage, performance_grade, teacher_comment, principal_comment, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'saved', ?, ?)`,
           binds: [
             reportId,
             pupilId,
@@ -541,6 +550,8 @@ export async function previewOrSaveReport(input: {
             grand_total,
             performance_percentage,
             performance.grade,
+            teacherComment,
+            principalComment,
             now,
             now
           ]

@@ -34,6 +34,8 @@ export type ReportSheetData = {
   created_at: string;
   scores: Score[];
   gradeBands: GradeBand[];
+  teacher_comment?: string;
+  principal_comment?: string;
 };
 
 function formatReportDate(iso: string) {
@@ -277,13 +279,13 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
           <tbody>
             <tr>
               <td className="c-label">Class Teacher&apos;s Comment:</td>
-              <td className="c-body"></td>
+              <td className="c-body">{data.teacher_comment ?? ""}</td>
               <td className="c-sign-label">Signature:</td>
               <td className="c-sign"></td>
             </tr>
             <tr>
               <td className="c-label">Principal&apos;s Comment:</td>
-              <td className="c-body"></td>
+              <td className="c-body">{data.principal_comment ?? ""}</td>
               <td className="c-sign-label">Signature:</td>
               <td className="c-sign"></td>
             </tr>

@@ -109,6 +109,9 @@ export default function ReportWizard({
   const [present, setPresent] = useState("");
   const [nextTermBegins, setNextTermBegins] = useState(currentTerm?.next_term_begins ?? "");
   const [scores, setScores] = useState<Record<string, { a: string; t1: string; t2: string; e: string }>>({});
+  const [invalidCells, setInvalidCells] = useState<string[]>([]);
+  const [teacherComment, setTeacherComment] = useState("");
+  const [principalComment, setPrincipalComment] = useState("");
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [overlay, setOverlay] = useState<"saving" | "done" | null>(null);
@@ -138,11 +141,20 @@ export default function ReportWizard({
     if (first) setClassId(first.id);
   }
 
+  function cellKey(subjectId: string, field: string) {
+    return `${subjectId}:${field}`;
+  }
+
   function setScore(id: string, key: "a" | "t1" | "t2" | "e", value: string) {
     setScores((prev) => {
       const current = prev[id] ?? { a: "", t1: "", t2: "", e: "" };
       return { ...prev, [id]: { ...current, [key]: value } };
     });
+    setInvalidCells((prev) => prev.filter((k) => k !== cellKey(id, key)));
+  }
+
+  function scoreFieldError(subjectId: string, field: "a" | "t1" | "t2" | "e") {
+    return invalidCells.includes(cellKey(subjectId, field));
   }
 
   function payload() {
@@ -156,6 +168,8 @@ export default function ReportWizard({
       times_opened: Number(opened),
       times_present: Number(present),
       next_term_begins: nextTermBegins.trim(),
+      teacher_comment: teacherComment,
+      principal_comment: principalComment,
       scores: subjects.map((s) => ({
         subject_id: s.id,
         assignment: Number(scores[s.id]?.a ?? ""),
@@ -201,19 +215,27 @@ export default function ReportWizard({
       return;
     }
     if (step === 3) {
-      const bad = subjects.some((s) => {
+      const missing: string[] = [];
+      const cells: string[] = [];
+      for (const s of subjects) {
         const row = scores[s.id];
-        if (!row) return true;
-        const vals = [
-          [row.a, 10],
-          [row.t1, 15],
-          [row.t2, 15],
-          [row.e, 60]
-        ] as const;
-        return vals.some(([v, max]) => v === "" || Number(v) < 0 || Number(v) > max);
-      });
-      if (bad) {
-        setError("Each subject needs assignment /10, tests /15, and exam /60.");
+        for (const field of SCORE_FIELDS) {
+          const raw = row?.[field.key] ?? "";
+          const max = field.key === "a" ? 10 : field.key === "e" ? 60 : 15;
+          const n = Number(raw);
+          if (raw === "" || Number.isNaN(n) || n < 0 || n > max) {
+            missing.push(`${s.name} — ${field.label} ${field.hint}`);
+            cells.push(cellKey(s.id, field.key));
+          }
+        }
+      }
+      setInvalidCells(cells);
+      if (missing.length) {
+        setError(
+          missing.length === 1
+            ? `Fill in ${missing[0]}.`
+            : `Fill in these empty or invalid scores:\n${missing.join("\n")}`
+        );
         return;
       }
       try {
@@ -437,6 +459,7 @@ export default function ReportWizard({
                           value={scores[s.id]?.[field.key] ?? ""}
                           onChange={(e) => setScore(s.id, field.key, e.target.value)}
                           onFocus={scrollSubjectIntoView}
+                          error={scoreFieldError(s.id, field.key)}
                           sx={fieldSx}
                         />
                       ))}
@@ -448,7 +471,7 @@ export default function ReportWizard({
                 </Typography>
               </Stack>
               <Box sx={{ display: { xs: "none", md: "block" } }}>
-                <DataTable minWidth={560} pageSize={8} footer="Assign. /10 · Test I /15 · Test II /15 · Exams /60">
+                <DataTable minWidth={560} paginate={false} footer="Assign. /10 · Test I /15 · Test II /15 · Exams /60">
                   <TableHead>
                     <TableRow>
                       <TableCell>Subject</TableCell>
@@ -471,6 +494,12 @@ export default function ReportWizard({
                               inputProps={{ inputMode: "decimal" }}
                               value={scores[s.id]?.[field.key] ?? ""}
                               onChange={(e) => setScore(s.id, field.key, e.target.value)}
+                              error={scoreFieldError(s.id, field.key)}
+                              sx={
+                                scoreFieldError(s.id, field.key)
+                                  ? { "& .MuiOutlinedInput-root": { bgcolor: "#FDECEC" } }
+                                  : undefined
+                              }
                             />
                           </TableCell>
                         ))}
@@ -502,7 +531,21 @@ export default function ReportWizard({
                   </Paper>
                 ))}
               </Box>
-              <DataTable minWidth={720} pageSize={8}>
+              <Field
+                label="Class Teacher’s Comment"
+                value={teacherComment}
+                onChange={(e) => setTeacherComment(e.target.value)}
+                multiline
+                minRows={3}
+              />
+              <Field
+                label="Principal’s Comment"
+                value={principalComment}
+                onChange={(e) => setPrincipalComment(e.target.value)}
+                multiline
+                minRows={3}
+              />
+              <DataTable minWidth={720} paginate={false}>
                 <TableHead>
                   <TableRow>
                     <TableCell>Subject</TableCell>
@@ -540,7 +583,7 @@ export default function ReportWizard({
           )}
 
           {error && (
-            <Typography color="error" sx={{ mt: 3 }}>
+            <Typography color="error" sx={{ mt: 3, whiteSpace: "pre-line" }}>
               {error}
             </Typography>
           )}
