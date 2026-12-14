@@ -12,6 +12,7 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
   const userZoomRef = useRef(1);
   const pinchRef = useRef<{ start: number; zoom: number } | null>(null);
   const [mobile, setMobile] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [scale, setScale] = useState(1);
 
   const apply = useCallback((fit: number, zoom: number) => {
@@ -21,10 +22,23 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_MQ);
+    const printMq = window.matchMedia("print");
     const updateMode = () => setMobile(mq.matches);
+    const updatePrint = () => setPrinting(printMq.matches);
+    const onBeforePrint = () => setPrinting(true);
+    const onAfterPrint = () => setPrinting(false);
     updateMode();
+    updatePrint();
     mq.addEventListener("change", updateMode);
-    return () => mq.removeEventListener("change", updateMode);
+    printMq.addEventListener("change", updatePrint);
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => {
+      mq.removeEventListener("change", updateMode);
+      printMq.removeEventListener("change", updatePrint);
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
   }, []);
 
   useEffect(() => {
@@ -89,7 +103,7 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
     };
   }, [mobile, apply]);
 
-  if (!mobile) {
+  if (!mobile || printing) {
     return <div className="sheet-viewport sheet-viewport--desktop">{children}</div>;
   }
 
@@ -99,7 +113,10 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
   return (
     <div className="sheet-viewport sheet-viewport--mobile" ref={viewportRef}>
       <div className="sheet-scale" style={{ width, height }}>
-        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: `${SHEET_MM}mm` }}>
+        <div
+          className="sheet-scale-inner"
+          style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: `${SHEET_MM}mm` }}
+        >
           {children}
         </div>
       </div>
