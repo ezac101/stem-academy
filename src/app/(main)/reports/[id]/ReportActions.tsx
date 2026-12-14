@@ -3,6 +3,7 @@
 import { deleteReportAction, saveNextTermBeginsAction } from "@/app/actions";
 import ConfirmDelete from "@/components/ConfirmDelete";
 import { Button, Stack, TextField } from "@mui/material";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -10,12 +11,14 @@ const controlHeight = 42;
 
 export default function ReportActions({
   reportId,
+  pupilId,
   termId,
   nextTermBegins,
   onNextTermChange,
   exportFileName
 }: {
   reportId: string;
+  pupilId: string;
   termId: string;
   nextTermBegins: string;
   onNextTermChange: (value: string) => void;
@@ -56,6 +59,14 @@ export default function ReportActions({
           "& .MuiInputBase-input": { py: 0, height: controlHeight, boxSizing: "border-box" }
         }}
       />
+      <Button
+        component={Link}
+        href={`/pupils/${pupilId}?report=${reportId}`}
+        variant="outlined"
+        sx={{ height: controlHeight, minHeight: controlHeight, px: 2.5, whiteSpace: "nowrap" }}
+      >
+        Edit
+      </Button>
       <Button
         variant="contained"
         onClick={exportPdf}

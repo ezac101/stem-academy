@@ -27,11 +27,10 @@ import {
   TextField,
   Typography
 } from "@mui/material";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import DataTable from "@/components/DataTable";
 import PageHeader from "@/components/PageHeader";
-import StatusChip from "@/components/StatusChip";
 
 const TERM_NAMES = ["First", "Second", "Third"];
 const STEPS = [
@@ -41,8 +40,11 @@ const STEPS = [
   { label: "Scores", icon: <TableChartOutlinedIcon sx={{ fontSize: 18 }} /> },
   { label: "Review", icon: <FactCheckOutlinedIcon sx={{ fontSize: 18 }} /> }
 ];
+const DRAFT_KEY = "stem-academy-new-result-draft";
 
 type Preview = Awaited<ReturnType<typeof previewReportAction>>;
+type ScoreRow = { a: string; t1: string; t2: string; e: string };
+type GroupId = "grades" | "preparatory";
 
 const fieldSx = {
   "& .MuiInputBase-root": { minHeight: 56, fontSize: 16 },
@@ -77,6 +79,14 @@ function Field(props: React.ComponentProps<typeof TextField>) {
   );
 }
 
+function GradeLetter({ value }: { value: string }) {
+  return (
+    <Typography component="span" fontWeight={800} color="#111" sx={{ textTransform: "uppercase", letterSpacing: 0.4 }}>
+      {value}
+    </Typography>
+  );
+}
+
 export default function ReportWizard({
   settings,
   classes,
@@ -91,10 +101,11 @@ export default function ReportWizard({
   subjectsByGroup: { grades: Subject[]; preparatory: Subject[] };
 }) {
   const router = useRouter();
+  const wizardTopRef = useRef<HTMLDivElement>(null);
   const currentSession = sessions.find((s) => s.id === settings?.current_session_id);
   const currentTerm = terms.find((t) => t.id === settings?.current_term_id);
   const [step, setStep] = useState(0);
-  const [groupId, setGroupId] = useState<"grades" | "preparatory">("grades");
+  const [groupId, setGroupId] = useState<GroupId>("grades");
   const [fullName, setFullName] = useState("");
   const [pupilNo, setPupilNo] = useState("");
   const [classId, setClassId] = useState(classes.find((c) => c.group_id === "grades")?.id ?? "");
@@ -108,23 +119,122 @@ export default function ReportWizard({
   const [opened, setOpened] = useState(String(currentTerm?.times_opened || ""));
   const [present, setPresent] = useState("");
   const [nextTermBegins, setNextTermBegins] = useState(currentTerm?.next_term_begins ?? "");
-  const [scores, setScores] = useState<Record<string, { a: string; t1: string; t2: string; e: string }>>({});
+  const [scores, setScores] = useState<Record<string, ScoreRow>>({});
   const [invalidCells, setInvalidCells] = useState<string[]>([]);
   const [teacherComment, setTeacherComment] = useState("");
   const [principalComment, setPrincipalComment] = useState("");
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [overlay, setOverlay] = useState<"saving" | "done" | null>(null);
+  const [overlay, setOverlay] = useState<"step" | "saving" | "done" | null>(null);
   const [savedId, setSavedId] = useState("");
+  const [hydrated, setHydrated] = useState(false);
 
   const sessionOptions = useMemo(() => buildSessionLabelOptions(sessions.map((s) => s.label)), [sessions]);
 
   const groupClasses = classes.filter((c) => c.group_id === groupId);
   const subjects = groupId === "preparatory" ? subjectsByGroup.preparatory : subjectsByGroup.grades;
+  const selectedClass = classes.find((c) => c.id === classId);
+  const programmeLabel = groupId === "preparatory" ? "Preparatory 1–3" : "Grades 1–5";
   const absent = useMemo(() => {
     if (opened === "" || present === "") return "—";
     return String(Number(opened) - Number(present));
   }, [opened, present]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          step?: number;
+          groupId?: GroupId;
+          fullName?: string;
+          pupilNo?: string;
+          classId?: string;
+          sessionLabel?: string;
+          termName?: string;
+          numberInClass?: string;
+          opened?: string;
+          present?: string;
+          nextTermBegins?: string;
+          scores?: Record<string, ScoreRow>;
+          teacherComment?: string;
+          principalComment?: string;
+        };
+        if (draft.groupId === "grades" || draft.groupId === "preparatory") setGroupId(draft.groupId);
+        if (draft.fullName) setFullName(draft.fullName);
+        if (draft.pupilNo) setPupilNo(draft.pupilNo);
+        if (draft.classId) setClassId(draft.classId);
+        if (draft.sessionLabel) setSessionLabel(draft.sessionLabel);
+        if (draft.termName) setTermName(draft.termName);
+        if (draft.numberInClass) setNumberInClass(draft.numberInClass);
+        if (draft.opened) setOpened(draft.opened);
+        if (draft.present) setPresent(draft.present);
+        if (draft.nextTermBegins) setNextTermBegins(draft.nextTermBegins);
+        if (draft.scores) setScores(draft.scores);
+        if (draft.teacherComment) setTeacherComment(draft.teacherComment);
+        if (draft.principalComment) setPrincipalComment(draft.principalComment);
+        if (typeof draft.step === "number" && draft.step >= 0 && draft.step <= 4) setStep(draft.step);
+      }
+    } catch {
+      /* ignore */
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || step !== 4 || preview) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await previewReportAction(payload());
+        if (!cancelled) setPreview(result);
+      } catch {
+        if (!cancelled) setStep(3);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // payload is rebuilt from draft fields already hydrated
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const draft = {
+      step,
+      groupId,
+      fullName,
+      pupilNo,
+      classId,
+      sessionLabel,
+      termName,
+      numberInClass,
+      opened,
+      present,
+      nextTermBegins,
+      scores,
+      teacherComment,
+      principalComment
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  }, [
+    hydrated,
+    step,
+    groupId,
+    fullName,
+    pupilNo,
+    classId,
+    sessionLabel,
+    termName,
+    numberInClass,
+    opened,
+    present,
+    nextTermBegins,
+    scores,
+    teacherComment,
+    principalComment
+  ]);
 
   function applyTermDefaults(nextSession: string, nextTerm: string) {
     const session = sessions.find((s) => s.label === nextSession);
@@ -135,7 +245,7 @@ export default function ReportWizard({
     }
   }
 
-  function setGroup(next: "grades" | "preparatory") {
+  function setGroup(next: GroupId) {
     setGroupId(next);
     const first = classes.find((c) => c.group_id === next);
     if (first) setClassId(first.id);
@@ -180,12 +290,30 @@ export default function ReportWizard({
     };
   }
 
+  async function showStep(nextStep: number) {
+    setStep(nextStep);
+    await new Promise((r) => setTimeout(r, 280));
+    wizardTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function moveTo(nextStep: number, computePreview = false) {
+    setOverlay("step");
+    setError("");
+    try {
+      if (computePreview) {
+        const result = await previewReportAction(payload());
+        setPreview(result);
+      }
+      await showStep(nextStep);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not continue.");
+    } finally {
+      setOverlay(null);
+    }
+  }
+
   async function next() {
     setError("");
-    if (step === 0) {
-      setStep(1);
-      return;
-    }
     if (step === 1) {
       if (!fullName.trim() || !classId || !sessionLabel.trim() || !termName || !numberInClass) {
         setError("Name, class, number in class, session, and term are required.");
@@ -195,7 +323,7 @@ export default function ReportWizard({
         setError("No. in Class must be a whole number of at least 1.");
         return;
       }
-      setStep(2);
+      await moveTo(2);
       return;
     }
     if (step === 2) {
@@ -211,7 +339,7 @@ export default function ReportWizard({
         setError("Next Term Begins is required before generating the result.");
         return;
       }
-      setStep(3);
+      await moveTo(3);
       return;
     }
     if (step === 3) {
@@ -238,13 +366,7 @@ export default function ReportWizard({
         );
         return;
       }
-      try {
-        const result = await previewReportAction(payload());
-        setPreview(result);
-        setStep(4);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not calculate.");
-      }
+      await moveTo(4, true);
     }
   }
 
@@ -253,6 +375,7 @@ export default function ReportWizard({
     try {
       const result = await saveReportAction(payload());
       setSavedId((result as { reportId: string }).reportId);
+      localStorage.removeItem(DRAFT_KEY);
       setOverlay("done");
     } catch (err) {
       setOverlay(null);
@@ -260,8 +383,29 @@ export default function ReportWizard({
     }
   }
 
+  const recapRows: { label: string; value: string; editStep: number }[] = [];
+  if (step > 0) {
+    recapRows.push({ label: "Programme", value: programmeLabel, editStep: 0 });
+  }
+  if (step > 1) {
+    recapRows.push({
+      label: "Pupil",
+      value: [fullName, pupilNo, selectedClass ? formatClassName(selectedClass.name, selectedClass.suffix) : "", `${sessionLabel} · ${termName} Term`, numberInClass ? `No. in class ${numberInClass}` : ""]
+        .filter(Boolean)
+        .join(" · "),
+      editStep: 1
+    });
+  }
+  if (step > 2) {
+    recapRows.push({
+      label: "Attendance",
+      value: `Opened ${opened} · Present ${present} · Absent ${absent} · Next term ${nextTermBegins}`,
+      editStep: 2
+    });
+  }
+
   return (
-    <Stack spacing={0}>
+    <Stack spacing={0} ref={wizardTopRef} id="wizard-top" sx={{ scrollMarginTop: 80 }}>
       <PageHeader
         title="New result"
         crumbs={[
@@ -282,7 +426,7 @@ export default function ReportWizard({
         <Tabs
           value={step}
           onChange={(_, value) => {
-            if (value < step) setStep(value);
+            if (value < step) void moveTo(value);
           }}
           variant="scrollable"
           allowScrollButtonsMobile
@@ -307,6 +451,38 @@ export default function ReportWizard({
         </Tabs>
 
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+          {recapRows.length > 0 && (
+            <Stack spacing={1} sx={{ mb: 3 }}>
+              {recapRows.map((row) => (
+                <Paper
+                  key={row.label}
+                  sx={{
+                    p: 1.5,
+                    px: 2,
+                    border: "1px solid #E3EBF0",
+                    boxShadow: "none",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 2,
+                    justifyContent: "space-between"
+                  }}
+                >
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                      {row.label}
+                    </Typography>
+                    <Typography fontWeight={600} sx={{ wordBreak: "break-word" }}>
+                      {row.value}
+                    </Typography>
+                  </Box>
+                  <Button size="small" onClick={() => void moveTo(row.editStep)} sx={{ flexShrink: 0, fontWeight: 700 }}>
+                    Edit
+                  </Button>
+                </Paper>
+              ))}
+            </Stack>
+          )}
+
           {step === 0 && (
             <Stack spacing={4} alignItems="center" sx={{ py: { xs: 4, md: 8 } }}>
               <Stack spacing={1} alignItems="center" sx={{ textAlign: "center", maxWidth: 480 }}>
@@ -335,14 +511,15 @@ export default function ReportWizard({
                     component={ButtonBase}
                     onClick={() => {
                       setGroup(id);
-                      setStep(1);
+                      void moveTo(1);
                     }}
                     sx={{
                       flex: 1,
                       p: 4,
                       textAlign: "center",
                       cursor: "pointer",
-                      border: "1px solid #E3EBF0",
+                      border: groupId === id ? "2px solid" : "1px solid #E3EBF0",
+                      borderColor: groupId === id ? "primary.main" : "#E3EBF0",
                       borderRadius: "16px",
                       boxShadow: "none",
                       display: "block",
@@ -387,9 +564,9 @@ export default function ReportWizard({
                 options={sessionOptions}
                 value={sessionLabel}
                 onChange={(_, value) => {
-                  const next = value ?? "";
-                  setSessionLabel(next);
-                  applyTermDefaults(next, termName);
+                  const nextValue = value ?? "";
+                  setSessionLabel(nextValue);
+                  applyTermDefaults(nextValue, termName);
                 }}
                 onInputChange={(_, value) => setSessionLabel(value)}
                 renderInput={(params) => (
@@ -535,25 +712,11 @@ export default function ReportWizard({
                       {label}
                     </Typography>
                     <Typography fontWeight={700} sx={{ mt: 0.5 }}>
-                      {label === "Grade" ? <StatusChip grade={String(value)} /> : value}
+                      {label === "Grade" ? <GradeLetter value={String(value)} /> : value}
                     </Typography>
                   </Paper>
                 ))}
               </Box>
-              <Field
-                label="Class Teacher’s Comment"
-                value={teacherComment}
-                onChange={(e) => setTeacherComment(e.target.value)}
-                multiline
-                minRows={3}
-              />
-              <Field
-                label="Principal’s Comment"
-                value={principalComment}
-                onChange={(e) => setPrincipalComment(e.target.value)}
-                multiline
-                minRows={3}
-              />
               <DataTable minWidth={720} paginate={false}>
                 <TableHead>
                   <TableRow>
@@ -567,6 +730,7 @@ export default function ReportWizard({
                     <TableCell>Avg</TableCell>
                     <TableCell>Pos</TableCell>
                     <TableCell>Grade</TableCell>
+                    <TableCell>Remark</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -582,12 +746,27 @@ export default function ReportWizard({
                       <TableCell>{s.class_average}</TableCell>
                       <TableCell>{s.position}</TableCell>
                       <TableCell>
-                        <StatusChip grade={s.grade} />
+                        <GradeLetter value={s.grade} />
                       </TableCell>
+                      <TableCell sx={{ textTransform: "uppercase", fontWeight: 600 }}>{s.remark}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </DataTable>
+              <Field
+                label="Class Teacher’s Comment"
+                value={teacherComment}
+                onChange={(e) => setTeacherComment(e.target.value)}
+                multiline
+                minRows={3}
+              />
+              <Field
+                label="Principal’s Comment"
+                value={principalComment}
+                onChange={(e) => setPrincipalComment(e.target.value)}
+                multiline
+                minRows={3}
+              />
             </Stack>
           )}
 
@@ -598,16 +777,19 @@ export default function ReportWizard({
           )}
           {step > 0 && overlay !== "done" && (
             <Stack direction="row" spacing={1.25} justifyContent="flex-end" sx={{ mt: 3 }}>
-              <Button onClick={() => setStep((s) => s - 1)} sx={{ bgcolor: "#fff", height: 48, minWidth: 96, px: 3, fontSize: 15 }}>
+              <Button
+                onClick={() => void moveTo(step - 1)}
+                sx={{ bgcolor: "#fff", height: 48, minWidth: 96, px: 3, fontSize: 15 }}
+              >
                 Back
               </Button>
               {step < 4 && (
-                <Button variant="contained" onClick={next} sx={{ height: 48, minWidth: 96, px: 3, fontSize: 15 }}>
+                <Button variant="contained" onClick={() => void next()} sx={{ height: 48, minWidth: 96, px: 3, fontSize: 15 }}>
                   Next
                 </Button>
               )}
               {step === 4 && (
-                <Button variant="contained" onClick={save} sx={{ height: 48, minWidth: 128, px: 3, fontSize: 15 }}>
+                <Button variant="contained" onClick={() => void save()} sx={{ height: 48, minWidth: 128, px: 3, fontSize: 15 }}>
                   Save result
                 </Button>
               )}
@@ -616,24 +798,25 @@ export default function ReportWizard({
         </Box>
       </Paper>
 
-      {overlay && (
+      {overlay && overlay !== "done" && (
         <Box sx={{ position: "fixed", inset: 0, bgcolor: "rgba(255,255,255,0.92)", zIndex: 2000, display: "grid", placeItems: "center" }}>
-          {overlay === "saving" ? (
-            <Stack alignItems="center" spacing={2}>
-              <CircularProgress size={64} />
-              <Typography>Saving…</Typography>
-            </Stack>
-          ) : (
-            <Stack alignItems="center" spacing={2}>
-              <Box sx={{ width: 72, height: 72, borderRadius: "50%", bgcolor: "#12A15C", color: "#fff", display: "grid", placeItems: "center", fontSize: 36 }}>
-                ✓
-              </Box>
-              <Typography>The result has been saved.</Typography>
-              <Button variant="contained" onClick={() => router.push(`/reports/${savedId}`)}>
-                Open report
-              </Button>
-            </Stack>
-          )}
+          <Stack alignItems="center" spacing={2}>
+            <CircularProgress size={64} />
+            <Typography>{overlay === "saving" ? "Saving…" : "Loading…"}</Typography>
+          </Stack>
+        </Box>
+      )}
+      {overlay === "done" && (
+        <Box sx={{ position: "fixed", inset: 0, bgcolor: "rgba(255,255,255,0.92)", zIndex: 2000, display: "grid", placeItems: "center" }}>
+          <Stack alignItems="center" spacing={2}>
+            <Box sx={{ width: 72, height: 72, borderRadius: "50%", bgcolor: "#12A15C", color: "#fff", display: "grid", placeItems: "center", fontSize: 36 }}>
+              ✓
+            </Box>
+            <Typography>The result has been saved.</Typography>
+            <Button variant="contained" onClick={() => router.push(`/reports/${savedId}`)}>
+              Open report
+            </Button>
+          </Stack>
         </Box>
       )}
     </Stack>

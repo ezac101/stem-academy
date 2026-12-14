@@ -5,6 +5,8 @@ import { formatClassName } from "@/lib/className";
 import { displayPupilNo } from "@/lib/pupilNo";
 import type { ClassRow, Session, Term } from "@/lib/types";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import LoadingOverlay from "@/components/LoadingOverlay";
 import {
   Avatar,
   Button,
@@ -28,6 +30,7 @@ import { useState } from "react";
 
 type Row = {
   id: string;
+  pupil_id: string;
   full_name: string;
   pupil_no: string;
   class_name: string;
@@ -63,6 +66,7 @@ export default function ReportsTable({
   const router = useRouter();
   const [pending, setPending] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   function set(key: string, value: string) {
     const p = new URLSearchParams();
@@ -134,14 +138,22 @@ export default function ReportsTable({
         </TableHead>
         <TableBody>
           {reports.map((r) => (
-            <TableRow key={r.id} hover>
+            <TableRow
+              key={r.id}
+              hover
+              onClick={() => {
+                setOpening(true);
+                router.push(`/reports/${r.id}`);
+              }}
+              sx={{ cursor: "pointer" }}
+            >
               <TableCell>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <Avatar sx={{ width: 36, height: 36, fontSize: 13, bgcolor: "#E8F2FE", color: "primary.dark" }}>
                     {initials(r.full_name)}
                   </Avatar>
                   <div>
-                    <Link href={`/reports/${r.id}`}>{r.full_name}</Link>
+                    <Typography fontWeight={600}>{r.full_name}</Typography>
                     {displayPupilNo(r.pupil_no) ? (
                       <Typography variant="caption" display="block" color="text.secondary">
                         {displayPupilNo(r.pupil_no)}
@@ -157,7 +169,17 @@ export default function ReportsTable({
               <TableCell>
                 <StatusChip grade={r.performance_grade} />
               </TableCell>
-              <TableCell align="right">
+              <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                <IconButton
+                  aria-label="Edit report"
+                  size="small"
+                  onClick={() => {
+                    setOpening(true);
+                    router.push(`/pupils/${r.pupil_id}?report=${r.id}`);
+                  }}
+                >
+                  <EditOutlinedIcon fontSize="small" />
+                </IconButton>
                 <IconButton
                   aria-label="Delete report"
                   size="small"
@@ -175,6 +197,7 @@ export default function ReportsTable({
           )}
         </TableBody>
       </DataTable>
+      <LoadingOverlay open={opening} label="Opening…" />
       <ConfirmDelete
         open={!!pending}
         title="Delete this report?"

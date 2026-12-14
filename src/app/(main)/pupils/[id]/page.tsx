@@ -1,45 +1,37 @@
-import { getPupil, listReportsForPupil } from "@/lib/queries";
-import { displayPupilNo } from "@/lib/pupilNo";
-import { Card, CardContent, Stack, Typography } from "@mui/material";
-import PageHeader from "@/components/PageHeader";
-import Link from "next/link";
+import { getPupilRecord, listAllSubjects, listClasses, listSessions, listTerms } from "@/lib/queries";
 import { notFound } from "next/navigation";
+import PupilRecordScreen from "./PupilRecordScreen";
 
-export default async function PupilPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PupilPage({
+  params,
+  searchParams
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ report?: string }>;
+}) {
   const { id } = await params;
-  const pupil = await getPupil(id);
-  if (!pupil) notFound();
-  const reports = await listReportsForPupil(id);
+  const { report } = await searchParams;
+  const [record, classes, sessions, terms, subjects] = await Promise.all([
+    getPupilRecord(id),
+    listClasses(),
+    listSessions(),
+    listTerms(),
+    listAllSubjects()
+  ]);
+  if (!record) notFound();
 
   return (
-    <Stack spacing={3}>
-      <PageHeader
-        title={pupil.full_name}
-        crumbs={[
-          { label: "Home", href: "/" },
-          { label: "Student Records", href: "/pupils" },
-          { label: pupil.full_name }
-        ]}
-      />
-      <Typography color="text.secondary">
-        {[displayPupilNo(pupil.pupil_no), pupil.class_name].filter(Boolean).join(" · ")}
-      </Typography>
-      <Card sx={{ borderRadius: "16px" }}>
-        <CardContent>
-          <Typography variant="h6" gutterBottom>
-            Term reports
-          </Typography>
-          {reports.map((r) => (
-            <Typography key={String((r as { id: string }).id)} sx={{ py: 1.25, borderBottom: "1px solid #EEF3F6" }}>
-              <Link href={`/reports/${(r as { id: string }).id}`}>
-                {(r as { term_name: string }).term_name} Term {(r as { session_label: string }).session_label} ·{" "}
-                {(r as { class_name: string }).class_name} · {(r as { performance_percentage: number }).performance_percentage}%
-              </Link>
-            </Typography>
-          ))}
-          {reports.length === 0 && <Typography color="text.secondary">No reports yet.</Typography>}
-        </CardContent>
-      </Card>
-    </Stack>
+    <PupilRecordScreen
+      pupil={record.pupil}
+      reports={record.reports as never}
+      classes={classes}
+      sessions={sessions}
+      terms={terms}
+      subjectsByGroup={{
+        grades: subjects.filter((s) => s.group_id === "grades"),
+        preparatory: subjects.filter((s) => s.group_id === "preparatory")
+      }}
+      initialReportId={report}
+    />
   );
 }

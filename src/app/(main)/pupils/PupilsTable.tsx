@@ -23,7 +23,7 @@ import { useState } from "react";
 import { formatClassName } from "@/lib/className";
 import { displayPupilNo } from "@/lib/pupilNo";
 import type { ClassRow, Pupil } from "@/lib/types";
-import PupilRecordModal from "./PupilRecordModal";
+import LoadingOverlay from "@/components/LoadingOverlay";
 
 function initials(name: string) {
   return name
@@ -47,9 +47,9 @@ export default function PupilsTable({
   classId: string;
 }) {
   const router = useRouter();
-  const [openId, setOpenId] = useState<string | null>(null);
   const [pending, setPending] = useState<(Pupil & { class_name: string }) | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   function apply(nextQ: string, nextClass: string) {
     const p = new URLSearchParams();
@@ -118,7 +118,10 @@ export default function PupilsTable({
             <TableRow
               key={p.id}
               hover
-              onClick={() => setOpenId(p.id)}
+              onClick={() => {
+                setOpening(true);
+                router.push(`/pupils/${p.id}`);
+              }}
               sx={{ cursor: "pointer" }}
             >
               <TableCell>
@@ -130,7 +133,8 @@ export default function PupilsTable({
                     variant="text"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setOpenId(p.id);
+                      setOpening(true);
+                      router.push(`/pupils/${p.id}`);
                     }}
                     sx={{ p: 0, minWidth: 0, fontWeight: 600, textTransform: "none" }}
                   >
@@ -161,7 +165,7 @@ export default function PupilsTable({
           )}
         </TableBody>
       </DataTable>
-      {openId && <PupilRecordModal pupilId={openId} onClose={() => setOpenId(null)} />}
+      <LoadingOverlay open={opening} label="Opening student record…" />
       <ConfirmDelete
         open={!!pending}
         title="Delete this student?"

@@ -11,6 +11,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   return (
     <ReportView
       reportId={report.id}
+      pupilId={report.pupil_id}
       termId={report.term_id}
       toolbar={{
         name: report.full_name,

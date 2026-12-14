@@ -124,7 +124,7 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
         <table className="sheet-table">
           <colgroup>
             <col className="c-sub" />
-            <col className="c-n" />
+            <col className="c-a" />
             <col className="c-n" />
             <col className="c-n" />
             <col className="c-n" />
@@ -208,11 +208,19 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
         <div className="sheet-bottom">
           <div className="sheet-bottom-left">
             <table className="grid">
+              <colgroup>
+                <col className="c-skill" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+              </colgroup>
               <thead>
                 <tr>
                   <th colSpan={6}>PSYCHOMOTOR SKILLS</th>
                 </tr>
-                <tr>
+                <tr className="grade-head">
                   <th></th>
                   <th>A</th>
                   <th>B</th>
@@ -235,11 +243,19 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
               </tbody>
             </table>
             <table className="grid">
+              <colgroup>
+                <col className="c-skill" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+                <col className="c-grade" />
+              </colgroup>
               <thead>
                 <tr>
                   <th colSpan={6}>ASSESSMENT OF BEHAVIOUR</th>
                 </tr>
-                <tr>
+                <tr className="grade-head">
                   <th></th>
                   <th>A</th>
                   <th>B</th>

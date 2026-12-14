@@ -15,6 +15,7 @@ export default function ReportToolbar({
   performance,
   grade,
   reportId,
+  pupilId,
   termId,
   nextTermBegins,
   onNextTermChange
@@ -27,6 +28,7 @@ export default function ReportToolbar({
   performance: number;
   grade: string;
   reportId: string;
+  pupilId: string;
   termId: string;
   nextTermBegins: string;
   onNextTermChange: (value: string) => void;
@@ -66,6 +68,7 @@ export default function ReportToolbar({
         action={
           <ReportActions
             reportId={reportId}
+            pupilId={pupilId}
             termId={termId}
             nextTermBegins={nextTermBegins}
             onNextTermChange={onNextTermChange}

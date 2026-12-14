@@ -294,7 +294,8 @@ export async function listReportsForPupil(pupilId: string) {
     times_absent: number;
     created_at: string;
   }>(
-    `SELECT r.*, ${CLASS_NAME_SQL} AS class_name, s.label AS session_label, t.name AS term_name
+    `SELECT r.*, ${CLASS_NAME_SQL} AS class_name, s.label AS session_label, t.name AS term_name,
+            t.times_opened, t.next_term_begins
      FROM reports r
      JOIN classes c ON c.id = r.class_id
      JOIN sessions s ON s.id = r.session_id
@@ -460,11 +461,19 @@ export async function previewOrSaveReport(input: {
 
   let pupilId = input.pupil_id ?? "";
   if (input.persist) {
-    pupilId = await upsertPupil({
-      full_name: input.full_name,
-      pupil_no: input.pupil_no,
-      current_class_id: input.class_id
-    });
+    if (pupilId) {
+      await updatePupil(pupilId, {
+        full_name: input.full_name,
+        pupil_no: input.pupil_no,
+        current_class_id: input.class_id
+      });
+    } else {
+      pupilId = await upsertPupil({
+        full_name: input.full_name,
+        pupil_no: input.pupil_no,
+        current_class_id: input.class_id
+      });
+    }
     await db.run("UPDATE terms SET times_opened = ?, next_term_begins = ? WHERE id = ?", [
       input.times_opened,
       (input.next_term_begins ?? term.next_term_begins ?? "").trim(),
@@ -481,8 +490,8 @@ export async function previewOrSaveReport(input: {
   const existing = await db.all<{ subject_id: string; total: number }>(
     `SELECT rs.subject_id, rs.total FROM report_scores rs
      JOIN reports r ON r.id = rs.report_id
-     WHERE r.class_id = ? AND r.term_id = ? AND r.pupil_id != ?`,
-    [input.class_id, term.id, pupilId || "__none__"]
+     WHERE r.class_id = ? AND r.session_id = ? AND r.term_id = ? AND r.pupil_id != ?`,
+    [input.class_id, session.id, term.id, pupilId || "__none__"]
   );
   const grouped: Record<string, number[]> = {};
   for (const row of existing) {

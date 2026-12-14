@@ -1,6 +1,7 @@
 "use client";
 
 import ReportSheet, { type ReportSheetData } from "@/components/ReportSheet";
+import ReportSheetFit from "@/components/ReportSheetFit";
 import { useEffect, useState } from "react";
 import { saveNextTermBeginsAction } from "@/app/actions";
 import { buildReportExportFilename } from "@/lib/reportExport";
@@ -8,11 +9,13 @@ import ReportToolbar from "./ReportToolbar";
 
 export default function ReportView({
   termId,
+  pupilId,
   reportId,
   toolbar,
   sheet
 }: {
   termId: string;
+  pupilId: string;
   reportId: string;
   toolbar: {
     name: string;
@@ -49,12 +52,15 @@ export default function ReportView({
       <ReportToolbar
         {...toolbar}
         reportId={reportId}
+        pupilId={pupilId}
         termId={termId}
         nextTermBegins={nextTermBegins}
         onNextTermChange={setNextTermBegins}
       />
       <div className="sheet-page">
-        <ReportSheet data={{ ...sheet, next_term_begins: nextTermBegins }} />
+        <ReportSheetFit>
+          <ReportSheet data={{ ...sheet, next_term_begins: nextTermBegins }} />
+        </ReportSheetFit>
       </div>
     </>
   );
