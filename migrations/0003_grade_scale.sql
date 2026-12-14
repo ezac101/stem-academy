@@ -1,0 +1,1 @@
+ALTER TABLE school_settings ADD COLUMN grade_scale TEXT NOT NULL DEFAULT '[{"grade":"A","remark":"EXCELLENT","min":80,"max":100},{"grade":"B","remark":"VERY GOOD","min":70,"max":79},{"grade":"C","remark":"GOOD","min":60,"max":69},{"grade":"D","remark":"AVERAGE","min":50,"max":59},{"grade":"E","remark":"WEAK","min":0,"max":49}]';

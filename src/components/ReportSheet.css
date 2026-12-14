@@ -1,0 +1,350 @@
+.sheet-page {
+  padding: 24px 16px 32px;
+  background: #ebf2f5;
+}
+
+.sheet-wrap {
+  width: 100%;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  max-width: 210mm;
+  max-height: 297mm;
+  margin: 0 auto;
+  padding: 6mm 7mm 5mm;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  box-sizing: border-box;
+  border: none;
+  overflow: hidden;
+}
+
+.sheet * {
+  font-family: Arial, Helvetica, sans-serif;
+  box-sizing: border-box;
+}
+
+.sheet-brand {
+  display: grid;
+  grid-template-columns: 72px 1fr 72px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  min-width: 0;
+}
+
+.sheet-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.sheet-brand-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sheet-name {
+  width: 100%;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 900;
+  /* letter-spacing: 0.08em; */
+  line-height: 1.15;
+  padding: 0px 0;
+  border: none;
+  background: transparent;
+  color: #000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-term {
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.sheet-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  background: #5a5a5a;
+  color: #fff;
+  margin-bottom: 8px;
+  padding: 5px 8px;
+  min-width: 0;
+}
+
+.sheet-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.sheet-kv-row {
+  display: contents;
+}
+
+.sheet-kv .k {
+  white-space: nowrap;
+}
+
+.sheet-kv .v {
+  font-weight: 700;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-att {
+  width: 42%;
+  max-width: 260px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0 0 8px;
+}
+
+.sheet-att th,
+.sheet-att td {
+  border: 1px solid #111;
+  padding: 2px 6px;
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-att th {
+  background: #5a5a5a;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sheet-att td:last-child {
+  text-align: center;
+  width: 64px;
+  font-weight: 700;
+}
+
+.sheet-table,
+.grid,
+.comments {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sheet-table .c-sub {
+  width: 22%;
+}
+.sheet-table .c-n {
+  width: 7%;
+}
+.sheet-table .c-r {
+  width: 14%;
+}
+
+.sheet-table th,
+.sheet-table td,
+.grid th,
+.grid td,
+.comments td {
+  border: 1px solid #111;
+  padding: 2px 3px;
+  text-align: center;
+  font-size: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-table th,
+.grid thead th {
+  background: #5a5a5a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 8px;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.sheet-table .left,
+.grid .left {
+  text-align: left;
+  font-weight: 700;
+  padding-left: 5px;
+}
+
+.sheet-table .strong {
+  font-weight: 700;
+}
+
+.grand-row td {
+  border: none;
+  padding-top: 0;
+}
+
+.grand-row .grand-label,
+.grand-row .grand-value {
+  border: 1px solid #111;
+  background: #5a5a5a;
+  color: #fff;
+  font-weight: 700;
+  padding: 3px;
+}
+
+.sheet-bottom {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 10px;
+  margin-top: 8px;
+  align-items: end;
+  min-width: 0;
+}
+
+.sheet-bottom-left {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.grid .left {
+  font-weight: 400;
+}
+
+.grid th:not(:first-child),
+.grid td:not(:first-child) {
+  width: 26px;
+}
+
+.key {
+  border: 1.5px solid #111;
+  padding: 8px 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.key-title {
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.key-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  margin: 4px 0;
+  font-weight: 700;
+  min-width: 0;
+}
+
+.key-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comments {
+  margin-top: 8px;
+}
+
+.comments .c-label,
+.comments .c-sign-label {
+  background: #5a5a5a;
+  color: #fff;
+  font-weight: 700;
+  text-align: left;
+  padding: 6px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 22%;
+}
+
+.comments .c-body {
+  text-align: left;
+  height: 28px;
+}
+
+.comments .c-sign {
+  width: 18%;
+}
+
+.sheet-foot {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  html,
+  body {
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden !important;
+    background: #fff !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  nav,
+  header,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+  .sheet-wrap {
+    overflow: hidden;
+    width: 210mm;
+    height: 297mm;
+  }
+  .sheet-page {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    max-width: 210mm;
+    max-height: 297mm;
+    margin: 0;
+    padding: 6mm 7mm 5mm;
+    border: none;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

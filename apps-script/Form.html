@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: #1e293b;
+        background: #fff;
+      }
+      .shell { display: flex; flex-direction: column; height: 100vh; }
+      header.bar {
+        padding: 14px 20px 0;
+        background: #fff;
+      }
+      header.bar h1 { margin: 0; font-size: 16px; font-weight: 650; color: #1d4ed8; }
+      header.bar p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+      .stepper {
+        display: flex;
+        gap: 4px;
+        padding: 12px 20px 0;
+        border-bottom: 1px solid #e2e8f0;
+        background: #fff;
+      }
+      .step {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 4px 10px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        background: transparent;
+        color: #94a3b8;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .step .n { font-size: 12px; }
+      .step.active { color: #1d4ed8; border-bottom-color: #1d4ed8; font-weight: 650; }
+      .step.done { color: #334155; }
+      .step:disabled { cursor: default; }
+      main {
+        flex: 1;
+        overflow: auto;
+        padding: 16px 20px;
+        background: #f8fafc;
+      }
+      .panel { display: none; }
+      .panel.active { display: block; }
+      .card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 16px;
+      }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+      label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+      input, select {
+        width: 100%;
+        font: inherit;
+        font-size: 14px;
+        padding: 8px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #0f172a;
+      }
+      input:focus, select:focus { outline: 2px solid #bfdbfe; border-color: #2563eb; }
+      .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+      .group {
+        text-align: left;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        border-radius: 6px;
+        padding: 10px 12px;
+        cursor: pointer;
+        font: inherit;
+        color: #334155;
+      }
+      .group strong { display: block; font-weight: 650; }
+      .group span { font-size: 12px; color: #64748b; }
+      .group.selected { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+      .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+      .absent {
+        margin-top: 12px;
+        padding: 10px 12px;
+        background: #eff6ff;
+        border-radius: 6px;
+        font-size: 14px;
+        color: #1e3a8a;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { padding: 6px 4px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+      th { font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; color: #64748b; position: sticky; top: 0; background: #fff; }
+      td.subject { font-weight: 650; min-width: 180px; }
+      td input { padding: 6px 8px; }
+      tr.bad td { background: #fdecea; }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .stat {
+        background: #fff;
+        border: 1px solid #dbeafe;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .stat b { display: block; font-size: 18px; color: #1d4ed8; }
+      .stat span { font-size: 11px; color: #64748b; }
+      .key { margin-top: 8px; font-size: 12px; color: #64748b; }
+      footer.actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 20px 14px;
+        background: #fff;
+        border-top: 1px solid #e2e8f0;
+      }
+      .right { display: flex; gap: 8px; }
+      button.btn {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 650;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        cursor: pointer;
+      }
+      button.primary { background: #2563eb; color: #fff; }
+      button.primary:disabled { opacity: 0.55; cursor: default; }
+      button.secondary { background: #fff; border-color: #cbd5e1; color: #334155; }
+      #status { min-height: 18px; font-size: 13px; align-self: center; }
+      #status.error { color: #b91c1c; }
+      .loading { padding: 24px; color: #64748b; }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.92);
+        z-index: 5;
+      }
+      .overlay.show { display: flex; }
+      .overlay-card { text-align: center; }
+      .spinner {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 16px;
+        border: 5px solid #dbeafe;
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      .tick {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 14px;
+        border-radius: 50%;
+        background: #16a34a;
+        color: #fff;
+        font-size: 40px;
+        line-height: 72px;
+      }
+      .overlay-card p { margin: 0; font-size: 16px; color: #1e293b; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="bar">
+        <h1>STEM Academy · Term report</h1>
+        <p id="step-caption">Pupil details</p>
+      </header>
+      <nav class="stepper" id="stepper"></nav>
+      <main id="main">
+        <p class="loading">Loading form…</p>
+      </main>
+      <footer class="actions">
+        <div id="status"></div>
+        <div class="right">
+          <button type="button" class="btn secondary" id="back">Back</button>
+          <button type="button" class="btn secondary" id="cancel">Cancel</button>
+          <button type="button" class="btn primary" id="next">Next</button>
+        </div>
+      </footer>
+      <div class="overlay" id="overlay"></div>
+    </div>
+    <script>
+      var config = null;
+      var step = 1;
+      var maxStep = 1;
+      var preview = null;
+      var saved = false;
+      var captions = ['Pupil details', 'Attendance record', 'Subject scores', 'Review and save'];
+
+      google.script.run
+        .withSuccessHandler(function (data) {
+          config = data;
+          render();
+        })
+        .withFailureHandler(function (error) {
+          document.getElementById('main').innerHTML = '<p class="hint">' + (error.message || 'Could not load the form.') + '</p>';
+        })
+        .getFormConfig();
+
+      document.getElementById('cancel').addEventListener('click', function () {
+        google.script.host.close();
+      });
+      document.getElementById('back').addEventListener('click', function () {
+        if (step > 1) go(step - 1);
+      });
+      document.getElementById('next').addEventListener('click', onNext);
+
+      function render() {
+        var main = document.getElementById('main');
+        main.innerHTML =
+          pupilPanel() +
+          attendancePanel() +
+          scoresPanel() +
+          '<section class="panel" id="panel-4"><div id="review"></div></section>';
+        document.getElementById('stepper').innerHTML = captions.map(function (label, index) {
+          return '<button type="button" class="step" data-step="' + (index + 1) + '"><span class="n">' + (index + 1) + '</span>' + label + '</button>';
+        }).join('');
+        Array.prototype.forEach.call(document.querySelectorAll('.group'), function (button) {
+          button.addEventListener('click', function () {
+            document.getElementById('classGroup').value = button.getAttribute('data-group');
+            fillClasses();
+            paintGroups();
+            buildScoreRows();
+          });
+        });
+        document.getElementById('className').addEventListener('change', buildScoreRows);
+        ['timesOpened', 'timesPresent'].forEach(function (id) {
+          document.getElementById('f-' + id).addEventListener('input', paintAbsent);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.step'), function (button) {
+          button.addEventListener('click', function () {
+            var target = Number(button.getAttribute('data-step'));
+            if (target < 4 && target <= maxStep) go(target);
+          });
+        });
+        fillClasses();
+        buildScoreRows();
+        go(1);
+      }
+
+      function pupilPanel() {
+        return '<section class="panel" id="panel-1"><div class="card">' +
+          '<p class="hint">Choose the class group first. The subject list on the next scores step follows that choice.</p>' +
+          '<div class="groups">' +
+            config.groups.map(function (group) {
+              return '<button type="button" class="group" data-group="' + group.id + '"><strong>' + group.label + '</strong><span>' + group.detail + '</span></button>';
+            }).join('') +
+          '</div>' +
+          '<input type="hidden" id="classGroup" data-field="classGroup" value="Grades" />' +
+          '<div class="grid">' +
+            field('pupilName', 'Name of Pupil', 'text') +
+            '<div><label for="className">Class</label><select id="className" data-field="className"></select></div>' +
+            field('pupilNo', "Pupil's No.", 'text') +
+            field('numberInClass', 'No. in Class', 'text') +
+            field('session', 'Session', 'text') +
+            field('nextTermBegins', 'Next Term Begins', 'text') +
+          '</div></div></section>';
+      }
+
+      function attendancePanel() {
+        return '<section class="panel" id="panel-2"><div class="card">' +
+          '<p class="hint">Times Absent is opened minus present, the same way the report sheet shows it.</p>' +
+          '<div class="grid">' +
+            field('timesOpened', 'Times Opened', 'text') +
+            field('timesPresent', 'Times Present', 'text') +
+          '</div>' +
+          '<div class="absent">Times Absent: <strong id="absent-value">—</strong></div>' +
+          '</div></section>';
+      }
+
+      function scoresPanel() {
+        return '<section class="panel" id="panel-3"><div class="card">' +
+          '<p class="hint">Assignment is out of 10, each test out of 15, and the exam out of 60. CA total, subject total, average, position, grade, and remark are calculated.</p>' +
+          '<table><thead><tr><th>Subject</th><th>Assignment<br>/10</th><th>Test I<br>/15</th><th>Test II<br>/15</th><th>Exams<br>/60</th></tr></thead><tbody id="score-body"></tbody></table>' +
+          '</div></section>';
+      }
+
+      function field(id, label, type) {
+        return '<div><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '" data-field="' + id + '" type="' + type + '" autocomplete="off" /></div>';
+      }
+
+      function fillClasses() {
+        var group = currentGroup();
+        var select = document.getElementById('className');
+        var previous = select.value;
+        select.innerHTML = group.classes.map(function (name) {
+          return '<option>' + name + '</option>';
+        }).join('');
+        if (group.classes.indexOf(previous) !== -1) select.value = previous;
+      }
+
+      function currentGroup() {
+        var id = document.getElementById('classGroup').value || 'Grades';
+        return config.groups.filter(function (group) { return group.id === id; })[0];
+      }
+
+      function paintGroups() {
+        var id = document.getElementById('classGroup').value;
+        Array.prototype.forEach.call(document.querySelectorAll('.group'), function (button) {
+          button.className = 'group' + (button.getAttribute('data-group') === id ? ' selected' : '');
+        });
+      }
+
+      function buildScoreRows() {
+        var body = document.getElementById('score-body');
+        var kept = {};
+        Array.prototype.forEach.call(body.querySelectorAll('tr'), function (row) {
+          kept[row.getAttribute('data-subject')] = [
+            row.querySelector('[data-k="assignment"]').value,
+            row.querySelector('[data-k="test1"]').value,
+            row.querySelector('[data-k="test2"]').value,
+            row.querySelector('[data-k="exams"]').value
+          ];
+        });
+        body.innerHTML = currentGroup().subjects.map(function (subject) {
+          var prior = kept[subject] || ['', '', '', ''];
+          return '<tr data-subject="' + escapeAttr(subject) + '"><td class="subject">' + escapeHtml(subject) + '</td>' +
+            scoreCell('assignment', prior[0]) + scoreCell('test1', prior[1]) +
+            scoreCell('test2', prior[2]) + scoreCell('exams', prior[3]) + '</tr>';
+        }).join('');
+      }
+
+      function scoreCell(key, value) {
+        return '<td><input data-k="' + key + '" type="text" inputmode="decimal" value="' + escapeAttr(value) + '" /></td>';
+      }
+
+      function paintAbsent() {
+        var opened = readField('timesOpened');
+        var present = readField('timesPresent');
+        var target = document.getElementById('absent-value');
+        if (opened === '' || present === '') {
+          target.textContent = '—';
+          return;
+        }
+        target.textContent = String(Number(opened) - Number(present));
+      }
+
+      function go(next) {
+        step = next;
+        if (next > maxStep) maxStep = next;
+        for (var i = 1; i <= 4; i++) {
+          document.getElementById('panel-' + i).className = 'panel' + (i === step ? ' active' : '');
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('.step'), function (button) {
+          var n = Number(button.getAttribute('data-step'));
+          button.className = 'step' + (n === step ? ' active' : '') + (n < step ? ' done' : '');
+          button.querySelector('.n').textContent = n < step ? '✓' : String(n);
+          button.disabled = n > maxStep;
+        });
+        document.getElementById('step-caption').textContent = 'Step ' + step + ' of 4 · ' + captions[step - 1];
+        document.getElementById('back').style.visibility = step === 1 ? 'hidden' : 'visible';
+        document.getElementById('next').textContent = step === 4 ? 'Save' : 'Next';
+        document.getElementById('next').disabled = false;
+        setStatus('', '');
+        document.getElementById('main').scrollTop = 0;
+      }
+
+      function onNext() {
+        if (step === 1 && !validatePupil()) return;
+        if (step === 2 && !validateAttendance()) return;
+        if (step === 3) {
+          if (!validateScores()) return;
+          setStatus('', 'Calculating…');
+          document.getElementById('next').disabled = true;
+          google.script.run
+            .withSuccessHandler(function (result) {
+              preview = result;
+              paintReview();
+              go(4);
+            })
+            .withFailureHandler(function (error) {
+              document.getElementById('next').disabled = false;
+              setStatus('error', error.message || 'Could not calculate the report.');
+            })
+            .previewReport(payload());
+          return;
+        }
+        if (step === 4) {
+          if (saved) google.script.host.close();
+          else save();
+          return;
+        }
+        go(step + 1);
+      }
+
+      function validatePupil() {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        paintGroups();
+        var missing = [];
+        if (!readField('pupilName')) missing.push('Name of Pupil');
+        if (!readField('className')) missing.push('Class');
+        if (!readField('pupilNo')) missing.push("Pupil's No.");
+        if (!readField('numberInClass')) missing.push('No. in Class');
+        if (!readField('session')) missing.push('Session');
+        if (!readField('nextTermBegins')) missing.push('Next Term Begins');
+        if (missing.length) {
+          setStatus('error', 'Still needed: ' + missing.join(', ') + '.');
+          return false;
+        }
+        if (!whole(readField('numberInClass'), 1)) {
+          setStatus('error', 'No. in Class must be a whole number of at least 1.');
+          return false;
+        }
+        return true;
+      }
+
+      function validateAttendance() {
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        var opened = readField('timesOpened');
+        var present = readField('timesPresent');
+        if (!whole(opened, 0) || !whole(present, 0)) {
+          setStatus('error', 'Times Opened and Times Present must be whole numbers.');
+          return false;
+        }
+        if (Number(present) > Number(opened)) {
+          setStatus('error', 'Times Present cannot be more than Times Opened.');
+          return false;
+        }
+        paintAbsent();
+        return true;
+      }
+
+      function validateScores() {
+        var max = { assignment: 10, test1: 15, test2: 15, exams: 60 };
+        var ok = true;
+        Array.prototype.forEach.call(document.querySelectorAll('#score-body tr'), function (row) {
+          var bad = false;
+          Array.prototype.forEach.call(row.querySelectorAll('input'), function (input) {
+            var number = Number(input.value);
+            var limit = max[input.getAttribute('data-k')];
+            if (input.value === '' || isNaN(number) || number < 0 || number > limit) bad = true;
+          });
+          row.className = bad ? 'bad' : '';
+          if (bad) ok = false;
+        });
+        if (!ok) setStatus('error', 'Each highlighted subject needs scores inside the column maximum.');
+        return ok;
+      }
+
+      function paintReview() {
+        var rows = preview.subjects.map(function (subject) {
+          return '<tr><td class="subject">' + escapeHtml(subject.subject) + '</td><td>' + subject.assignment + '</td><td>' + subject.test1 + '</td><td>' + subject.test2 + '</td><td>' + subject.caTotal + '</td><td>' + subject.exams + '</td><td>' + subject.total + '</td><td>' + subject.classAverage + '</td><td>' + escapeHtml(subject.position) + '</td><td>' + subject.grade + '</td><td>' + escapeHtml(subject.remark) + '</td></tr>';
+        }).join('');
+        document.getElementById('review').innerHTML =
+          '<div class="summary">' +
+            stat(preview.performancePercentage + '%', 'Performance') +
+            stat(preview.performanceGrade, preview.performanceRemark) +
+            stat(String(preview.grandTotal), 'Grand total') +
+            stat(String(preview.timesAbsent), 'Times absent') +
+          '</div>' +
+          '<div class="card"><p class="hint">' + escapeHtml(preview.name) + ' · ' + escapeHtml(preview.className) + ' · ' + escapeHtml(preview.session) + '. Class average and position include pupils already saved for this class and session.</p>' +
+          '<table><thead><tr><th>Subject</th><th>Asg</th><th>Test I</th><th>Test II</th><th>CA</th><th>Exam</th><th>Total</th><th>Avg</th><th>Pos</th><th>Grd</th><th>Remark</th></tr></thead><tbody>' +
+          rows + '</tbody></table>' +
+          '<p class="key">A Excellent 80–100 · B Very good 70–79 · C Good 60–69 · D Average 50–59 · E Weak 0–49. Comments, behaviour, and psychomotor grids stay blank for handwriting.</p></div>';
+      }
+
+      function stat(value, label) {
+        return '<div class="stat"><b>' + escapeHtml(value) + '</b><span>' + escapeHtml(label) + '</span></div>';
+      }
+
+      function showOverlay(html) {
+        var overlay = document.getElementById('overlay');
+        overlay.innerHTML = html;
+        overlay.className = 'overlay show';
+      }
+
+      function hideOverlay() {
+        var overlay = document.getElementById('overlay');
+        overlay.className = 'overlay';
+        overlay.innerHTML = '';
+      }
+
+      function save() {
+        document.getElementById('next').disabled = true;
+        showOverlay('<div class="overlay-card"><div class="spinner"></div><p>Saving…</p></div>');
+        google.script.run
+          .withSuccessHandler(function () {
+            saved = true;
+            showOverlay('<div class="overlay-card"><div class="tick">✓</div><p>The result has been saved.</p></div>');
+          })
+          .withFailureHandler(function (error) {
+            hideOverlay();
+            document.getElementById('next').disabled = false;
+            setStatus('error', error.message || 'Could not save.');
+          })
+          .saveStudent(payload());
+      }
+
+      function payload() {
+        return {
+          name: readField('pupilName'),
+          classGroup: readField('classGroup'),
+          className: readField('className'),
+          pupilNo: readField('pupilNo'),
+          numberInClass: readField('numberInClass'),
+          session: readField('session'),
+          nextTermBegins: readField('nextTermBegins'),
+          timesOpened: readField('timesOpened'),
+          timesPresent: readField('timesPresent'),
+          scores: Array.prototype.map.call(document.querySelectorAll('#score-body tr'), function (row) {
+            return {
+              subject: row.getAttribute('data-subject'),
+              assignment: row.querySelector('[data-k="assignment"]').value,
+              test1: row.querySelector('[data-k="test1"]').value,
+              test2: row.querySelector('[data-k="test2"]').value,
+              exams: row.querySelector('[data-k="exams"]').value
+            };
+          })
+        };
+      }
+
+      function readField(id) {
+        var el = document.querySelector('[data-field="' + id + '"]');
+        return el ? String(el.value || '').replace(/^\s+|\s+$/g, '') : '';
+      }
+      function whole(text, min) {
+        if (text === '') return false;
+        var number = Number(text);
+        return isFinite(number) && Math.floor(number) === number && number >= min;
+      }
+      function setStatus(kind, text) {
+        var el = document.getElementById('status');
+        el.className = kind;
+        el.textContent = text;
+      }
+      function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+      function escapeAttr(text) { return escapeHtml(text); }
+    </script>
+  </body>
+</html>
