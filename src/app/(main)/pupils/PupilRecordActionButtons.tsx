@@ -32,7 +32,7 @@ export function PupilRecordActionButtons({
         startIcon={<ArticleOutlinedIcon fontSize="small" />}
         sx={recordActionBtnSx}
       >
-        Open print sheet
+        Open Report
       </Button>
       <Button
         variant="outlined"

@@ -412,6 +412,7 @@ export async function previewOrSaveReport(input: {
   scores: ScoreInput[];
   persist: boolean;
   pupil_id?: string;
+  report_id?: string;
 }) {
   const teacherComment = (input.teacher_comment ?? "").trim();
   const principalComment = (input.principal_comment ?? "").trim();
@@ -525,23 +526,34 @@ export async function previewOrSaveReport(input: {
     };
   }
 
-  const existingReport = await db.first<{ id: string }>(
-    "SELECT id FROM reports WHERE pupil_id = ? AND term_id = ?",
-    [pupilId, term.id]
+  const byId = input.report_id
+    ? await db.first<{ id: string }>("SELECT id FROM reports WHERE id = ?", [input.report_id])
+    : null;
+  const byPupilTerm = await db.first<{ id: string }>(
+    "SELECT id FROM reports WHERE pupil_id = ? AND session_id = ? AND term_id = ?",
+    [pupilId, session.id, term.id]
   );
+  const existingReport = byId ?? byPupilTerm;
   const reportId = existingReport?.id ?? uuid();
+  if (byId && byPupilTerm && byPupilTerm.id !== byId.id) {
+    await db.batch([
+      { sql: "DELETE FROM report_scores WHERE report_id = ?", binds: [byPupilTerm.id] },
+      { sql: "DELETE FROM reports WHERE id = ?", binds: [byPupilTerm.id] }
+    ]);
+  }
   const now = new Date().toISOString();
 
   await db.batch([
     existingReport
       ? {
-          sql: `UPDATE reports SET class_id=?, session_id=?, number_in_class=?, times_present=?, times_absent=?,
+          sql: `UPDATE reports SET class_id=?, session_id=?, term_id=?, number_in_class=?, times_present=?, times_absent=?,
                 grand_total=?, performance_percentage=?, performance_grade=?, teacher_comment=?, principal_comment=?,
                 status='saved', updated_at=?
                 WHERE id=?`,
           binds: [
             input.class_id,
             session.id,
+            term.id,
             input.number_in_class,
             input.times_present,
             times_absent,

@@ -5,6 +5,13 @@
 
 .sheet-viewport {
   width: 100%;
+}
+
+.sheet-viewport--desktop {
+  overflow: visible;
+}
+
+.sheet-viewport--mobile {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;

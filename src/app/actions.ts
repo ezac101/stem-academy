@@ -60,6 +60,7 @@ export type ResultEntryPayload = {
   principal_comment: string;
   scores: ScoreInput[];
   pupil_id?: string;
+  report_id?: string;
 };
 
 export async function getPupilRecordAction(id: string) {
@@ -121,7 +122,12 @@ export async function previewReportAction(payload: ResultEntryPayload) {
 }
 
 export async function saveReportAction(payload: ResultEntryPayload) {
-  const result = await previewOrSaveReport({ ...payload, persist: true, pupil_id: payload.pupil_id });
+  const result = await previewOrSaveReport({
+    ...payload,
+    persist: true,
+    pupil_id: payload.pupil_id,
+    report_id: payload.report_id
+  });
   revalidatePath("/reports");
   revalidatePath("/pupils");
   revalidatePath("/");

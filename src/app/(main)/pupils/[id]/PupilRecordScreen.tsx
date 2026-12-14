@@ -192,6 +192,7 @@ export default function PupilRecordScreen({
         teacher_comment: teacherComment,
         principal_comment: principalComment,
         pupil_id: pupil.id,
+        report_id: report.id,
         scores: subjects.map((s) => ({
           subject_id: s.id,
           assignment: Number(scores[s.id]?.a ?? ""),

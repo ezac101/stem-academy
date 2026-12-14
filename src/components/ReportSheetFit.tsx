@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 const SHEET_MM = 210;
 const MM = 96 / 25.4;
+const MOBILE_MQ = "(max-width: 900px)";
 
 export default function ReportSheetFit({ children }: { children: ReactNode }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef(1);
   const userZoomRef = useRef(1);
   const pinchRef = useRef<{ start: number; zoom: number } | null>(null);
+  const [mobile, setMobile] = useState(false);
   const [scale, setScale] = useState(1);
 
   const apply = useCallback((fit: number, zoom: number) => {
@@ -18,15 +20,22 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia(MOBILE_MQ);
+    const updateMode = () => setMobile(mq.matches);
+    updateMode();
+    mq.addEventListener("change", updateMode);
+    return () => mq.removeEventListener("change", updateMode);
+  }, []);
+
+  useEffect(() => {
+    if (!mobile) return;
     const el = viewportRef.current;
     if (!el) return;
 
     const measure = () => {
-      const mobile = window.matchMedia("(max-width: 900px)").matches;
       const width = el.clientWidth;
-      const fit = mobile ? Math.min(1, width / (SHEET_MM * MM)) : 1;
+      const fit = Math.min(1, width / (SHEET_MM * MM));
       fitRef.current = fit;
-      if (!mobile) userZoomRef.current = 1;
       apply(fit, userZoomRef.current);
     };
 
@@ -38,9 +47,10 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
       ro.disconnect();
       window.removeEventListener("orientationchange", measure);
     };
-  }, [apply]);
+  }, [mobile, apply]);
 
   useEffect(() => {
+    if (!mobile) return;
     const el = viewportRef.current;
     if (!el) return;
 
@@ -77,13 +87,17 @@ export default function ReportSheetFit({ children }: { children: ReactNode }) {
       el.removeEventListener("touchend", onEnd);
       el.removeEventListener("touchcancel", onEnd);
     };
-  }, [apply]);
+  }, [mobile, apply]);
+
+  if (!mobile) {
+    return <div className="sheet-viewport sheet-viewport--desktop">{children}</div>;
+  }
 
   const width = SHEET_MM * MM * scale;
   const height = 297 * MM * scale;
 
   return (
-    <div className="sheet-viewport" ref={viewportRef}>
+    <div className="sheet-viewport sheet-viewport--mobile" ref={viewportRef}>
       <div className="sheet-scale" style={{ width, height }}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: `${SHEET_MM}mm` }}>
           {children}
