@@ -143,9 +143,23 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <NavigationLoadingRoot>
-    <Box sx={{ display: "flex", minHeight: "100vh", m: 0, bgcolor: isSettings ? "#f7fafc" : "background.default" }}>
+    <Box
+      sx={{
+        display: "flex",
+        minHeight: "100vh",
+        m: 0,
+        bgcolor: isSettings ? "#f7fafc" : "background.default",
+        "@media print": {
+          display: "block",
+          minHeight: 0,
+          height: "297mm",
+          overflow: "hidden",
+          bgcolor: "#fff"
+        }
+      }}
+    >
       {desktop ? (
-        <Box component="nav" sx={{ ...drawerPaperSx, zIndex: 1300, overflowY: "auto", flexShrink: 0 }}>
+        <Box component="nav" className="no-print" sx={{ ...drawerPaperSx, zIndex: 1300, overflowY: "auto", flexShrink: 0 }}>
           {nav}
         </Box>
       ) : (
@@ -166,12 +180,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           width: "100%",
           minHeight: "100vh",
           ml: { md: `${drawerWidth}px` },
-          bgcolor: isSettings ? "#f7fafc" : "background.default"
+          bgcolor: isSettings ? "#f7fafc" : "background.default",
+          "@media print": {
+            minHeight: 0,
+            height: "297mm",
+            ml: 0,
+            overflow: "hidden",
+            bgcolor: "#fff"
+          }
         }}
       >
         <AppBar
           position="sticky"
           elevation={0}
+          className="no-print"
           sx={{
             top: 0,
             zIndex: 1200,
@@ -213,10 +235,26 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             width: "100%",
             display: "flex",
             justifyContent: flushPage ? "flex-start" : "center",
-            bgcolor: isSettings ? "#f7fafc" : "transparent"
+            bgcolor: isSettings ? "#f7fafc" : "transparent",
+            "@media print": {
+              p: 0,
+              m: 0,
+              display: "block",
+              height: "297mm",
+              overflow: "hidden",
+              bgcolor: "#fff"
+            }
           }}
         >
-          <Box sx={{ width: "100%", maxWidth: flushPage ? "none" : 1140, minWidth: 0, flex: flushPage ? 1 : undefined }}>
+          <Box
+            sx={{
+              width: "100%",
+              maxWidth: flushPage ? "none" : 1140,
+              minWidth: 0,
+              flex: flushPage ? 1 : undefined,
+              "@media print": { maxWidth: "none", height: "297mm", overflow: "hidden" }
+            }}
+          >
             {children}
           </Box>
         </Box>

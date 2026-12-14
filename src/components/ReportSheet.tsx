@@ -181,7 +181,7 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
           <tbody>
             {data.scores.map((s) => (
               <tr key={s.name}>
-                <td className="left">{s.name.toUpperCase()}</td>
+                <td className="left subject-name">{s.name.toUpperCase()}</td>
                 <td>{s.assignment}</td>
                 <td>{s.test_i}</td>
                 <td>{s.test_ii}</td>
