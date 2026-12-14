@@ -1,10 +1,14 @@
 .sheet-page {
+  display: flex;
+  justify-content: center;
   padding: 24px 16px 32px;
   background: #ebf2f5;
 }
 
 .sheet-viewport {
   width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 .sheet-viewport--desktop {
@@ -24,6 +28,7 @@
 
 .sheet-wrap {
   width: 210mm;
+  margin: 0 auto;
   overflow: visible;
 }
 
@@ -385,6 +390,7 @@
   }
   .sheet-viewport,
   .sheet-scale {
+    display: block;
     width: 210mm !important;
     height: 297mm !important;
     overflow: hidden !important;
@@ -398,6 +404,7 @@
     transform: none !important;
   }
   .sheet-page {
+    display: block;
     padding: 0 !important;
     background: #fff !important;
   }
