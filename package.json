@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:migrate": "wrangler d1 migrations apply stem-academy-db --local -y",
     "db:migrate:remote": "wrangler d1 migrations apply stem-academy-db --remote -y",
+    "db:migrate:d1-http": "node scripts/migrate-remote.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },

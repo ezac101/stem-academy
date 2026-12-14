@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
+import { D1_HTTP_SETUP_HINT, remoteD1Required } from "./d1-config";
+import { getD1HttpDb, type Bind, type Db } from "./d1-http";
+import { getD1WorkerDb } from "./d1-worker";
 
-export type Bind = string | number | null;
+export type { Bind, Db };
+
+type SqliteHandle = InstanceType<typeof import("better-sqlite3")>;
 
 type D1Like = {
   prepare: (sql: string) => {
@@ -14,20 +19,48 @@ type D1Like = {
   batch: (statements: unknown[]) => Promise<unknown>;
 };
 
-export type Db = {
-  run(sql: string, binds?: Bind[]): Promise<void>;
-  all<T>(sql: string, binds?: Bind[]): Promise<T[]>;
-  first<T>(sql: string, binds?: Bind[]): Promise<T | null>;
-  batch(statements: { sql: string; binds?: Bind[] }[]): Promise<void>;
-};
-
 function localSqlitePath() {
+  if (process.env.SQLITE_PATH) return process.env.SQLITE_PATH;
   const dir = path.join(process.cwd(), "data");
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, "stem.sqlite");
 }
 
-async function d1Db(): Promise<Db | null> {
+function applySqliteMigrations(database: SqliteHandle) {
+  const exists = database
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='school_settings'")
+    .get();
+  if (exists) return;
+
+  const dir = path.join(process.cwd(), "migrations");
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const file of files) {
+    database.exec(fs.readFileSync(path.join(dir, file), "utf8"));
+  }
+}
+
+let sqliteDbInstance: SqliteHandle | null = null;
+let sqliteReady: Promise<SqliteHandle> | null = null;
+
+async function openSqlite(): Promise<SqliteHandle> {
+  if (!sqliteReady) {
+    sqliteReady = (async () => {
+      const DatabaseCtor = require("better-sqlite3") as typeof import("better-sqlite3");
+      if (!sqliteDbInstance) {
+        sqliteDbInstance = new DatabaseCtor(localSqlitePath());
+        sqliteDbInstance.pragma("foreign_keys = ON");
+      }
+      applySqliteMigrations(sqliteDbInstance);
+      return sqliteDbInstance;
+    })();
+  }
+  return sqliteReady;
+}
+
+async function d1BindingDb(): Promise<Db | null> {
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const { env } = await getCloudflareContext({ async: true });
@@ -55,10 +88,8 @@ async function d1Db(): Promise<Db | null> {
   }
 }
 
-function sqliteDb(): Db {
-  const Database = require("better-sqlite3") as typeof import("better-sqlite3");
-  const database = new Database(localSqlitePath());
-  database.pragma("foreign_keys = ON");
+async function sqliteDb(): Promise<Db> {
+  const database = await openSqlite();
   return {
     async run(sql: string, binds: Bind[] = []) {
       database.prepare(sql).run(...binds);
@@ -78,6 +109,22 @@ function sqliteDb(): Db {
   };
 }
 
+/** Workers D1 binding → Workers proxy URL (Vercel) → D1 HTTP API → local SQLite (dev). */
 export async function getDb(): Promise<Db> {
-  return (await d1Db()) ?? sqliteDb();
+  const binding = await d1BindingDb();
+  if (binding) return binding;
+
+  const viaWorker = getD1WorkerDb();
+  if (viaWorker) return viaWorker;
+
+  const remote = getD1HttpDb();
+  if (remote) return remote;
+
+  if (remoteD1Required()) {
+    throw new Error(
+      `Remote D1 is required. Set D1_WORKER_URL (e.g. ${process.env.D1_WORKER_URL ?? "https://stem-academy.ezac101.workers.dev"}) and D1_PROXY_SECRET. ${D1_HTTP_SETUP_HINT}`
+    );
+  }
+
+  return sqliteDb();
 }
