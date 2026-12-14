@@ -253,6 +253,7 @@ export async function listReports(filters: {
   classId?: string;
   sessionId?: string;
   termId?: string;
+  termName?: string;
 }) {
   const db = await getDb();
   let sql = `SELECT r.*, p.full_name, p.pupil_no, ${CLASS_NAME_SQL} AS class_name, s.label AS session_label, t.name AS term_name
@@ -274,6 +275,9 @@ export async function listReports(filters: {
   if (filters.termId) {
     sql += " AND r.term_id = ?";
     binds.push(filters.termId);
+  } else if (filters.termName) {
+    sql += " AND t.name = ?";
+    binds.push(filters.termName);
   }
   sql += " ORDER BY r.updated_at DESC";
   return db.all(sql, binds);

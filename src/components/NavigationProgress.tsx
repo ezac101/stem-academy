@@ -57,10 +57,14 @@ export function NavigationLoadingRoot({ children }: { children: ReactNode }) {
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
 }
 
-function useNav() {
+export function useNavigationLoading() {
   const ctx = useContext(NavContext);
   if (!ctx) throw new Error("NavigationLoadingRoot is missing");
   return ctx;
+}
+
+function useNav() {
+  return useNavigationLoading();
 }
 
 function NavigationBar() {

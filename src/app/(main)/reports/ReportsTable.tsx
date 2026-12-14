@@ -3,7 +3,8 @@
 import { deleteReportAction } from "@/app/actions";
 import { formatClassName } from "@/lib/className";
 import { displayPupilNo } from "@/lib/pupilNo";
-import type { ClassRow, Session, Term } from "@/lib/types";
+import { useNavigationLoading } from "@/components/NavigationProgress";
+import type { ClassRow, Session } from "@/lib/types";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import LoadingOverlay from "@/components/LoadingOverlay";
@@ -25,8 +26,10 @@ import PageHeader from "@/components/PageHeader";
 import DataTable from "@/components/DataTable";
 import StatusChip from "@/components/StatusChip";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+
+const TERM_NAMES = ["First", "Second", "Third"] as const;
 
 type Row = {
   id: string;
@@ -54,26 +57,37 @@ export default function ReportsTable({
   reports,
   classes,
   sessions,
-  terms,
   filters
 }: {
   reports: Row[];
   classes: ClassRow[];
   sessions: Session[];
-  terms: Term[];
-  filters: { classId?: string; sessionId?: string; termId?: string };
+  filters: { classId?: string; sessionId?: string; termName?: string };
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { active: navLoading, start: startNav } = useNavigationLoading();
   const [pending, setPending] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [filterPending, setFilterPending] = useState(false);
+
+  const queryKey = searchParams.toString();
+
+  useEffect(() => {
+    setFilterPending(false);
+  }, [queryKey, reports]);
+
+  const tableLoading = filterPending || navLoading;
 
   function set(key: string, value: string) {
     const p = new URLSearchParams();
-    const next = { ...filters, [key]: value };
+    const next = { ...filters, [key]: value || undefined };
     Object.entries(next).forEach(([k, v]) => {
       if (v) p.set(k, v);
     });
+    setFilterPending(true);
+    startNav();
     router.push(`/reports?${p.toString()}`);
   }
 
@@ -95,6 +109,7 @@ export default function ReportsTable({
       />
       <DataTable
         minWidth={820}
+        loading={tableLoading}
         toolbar={
           <>
             <TextField select size="small" label="Session" value={filters.sessionId ?? ""} onChange={(e) => set("sessionId", e.target.value)} sx={filterSx}>
@@ -105,11 +120,18 @@ export default function ReportsTable({
                 </MenuItem>
               ))}
             </TextField>
-            <TextField select size="small" label="Term" value={filters.termId ?? ""} onChange={(e) => set("termId", e.target.value)} sx={filterSx}>
+            <TextField
+              select
+              size="small"
+              label="Term"
+              value={filters.termName ?? ""}
+              onChange={(e) => set("termName", e.target.value)}
+              sx={filterSx}
+            >
               <MenuItem value="">All terms</MenuItem>
-              {terms.map((t) => (
-                <MenuItem key={t.id} value={t.id}>
-                  {t.name}
+              {TERM_NAMES.map((name) => (
+                <MenuItem key={name} value={name}>
+                  {name}
                 </MenuItem>
               ))}
             </TextField>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Pagination, Paper, Table, TableBody, TableContainer, Typography } from "@mui/material";
+import { Box, CircularProgress, Pagination, Paper, Table, TableBody, TableContainer, Typography } from "@mui/material";
 import { Children, cloneElement, isValidElement, useEffect, useMemo, useState } from "react";
 
 export default function DataTable({
@@ -9,7 +9,8 @@ export default function DataTable({
   toolbar,
   footer,
   pageSize = 8,
-  paginate = true
+  paginate = true,
+  loading = false
 }: {
   children: React.ReactNode;
   minWidth?: number;
@@ -17,6 +18,7 @@ export default function DataTable({
   footer?: React.ReactNode;
   pageSize?: number;
   paginate?: boolean;
+  loading?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const childList = Children.toArray(children);
@@ -54,12 +56,29 @@ export default function DataTable({
   return (
     <Paper
       sx={{
+        position: "relative",
         overflow: "hidden",
         borderRadius: "16px",
         border: "1px solid #E3EBF0",
         boxShadow: "none"
       }}
     >
+      {loading && (
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 2,
+            display: "grid",
+            placeItems: "center",
+            bgcolor: "rgba(255, 255, 255, 0.82)"
+          }}
+          aria-busy
+          aria-label="Loading results"
+        >
+          <CircularProgress size={40} />
+        </Box>
+      )}
       {toolbar && (
         <Box
           sx={{

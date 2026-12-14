@@ -1,26 +1,35 @@
 import { filterSessionsForUi } from "@/lib/sessionLabels";
-import { listClasses, listReports, listSessions, listTerms } from "@/lib/queries";
+import { listClasses, listReports, listSessions } from "@/lib/queries";
+import { Suspense } from "react";
+import ReportsLoading from "./loading";
 import ReportsTable from "./ReportsTable";
 
 export default async function ReportsPage({
   searchParams
 }: {
-  searchParams: Promise<{ classId?: string; sessionId?: string; termId?: string }>;
+  searchParams: Promise<{ classId?: string; sessionId?: string; termName?: string; termId?: string }>;
 }) {
   const params = await searchParams;
-  const [reports, classes, sessions, terms] = await Promise.all([
-    listReports(params),
+  const filters = {
+    classId: params.classId,
+    sessionId: params.sessionId,
+    termName: params.termName
+  };
+  const [reports, classes, sessions] = await Promise.all([
+    listReports(
+      params.termId && !params.termName ? { ...filters, termId: params.termId } : filters
+    ),
     listClasses(),
-    listSessions(),
-    listTerms()
+    listSessions()
   ]);
   return (
-    <ReportsTable
-      reports={reports as never[]}
-      classes={classes}
-      sessions={filterSessionsForUi(sessions)}
-      terms={terms}
-      filters={params}
-    />
+    <Suspense fallback={<ReportsLoading />}>
+      <ReportsTable
+        reports={reports as never[]}
+        classes={classes}
+        sessions={filterSessionsForUi(sessions)}
+        filters={filters}
+      />
+    </Suspense>
   );
 }
