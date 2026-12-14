@@ -8,6 +8,7 @@ import AddIcon from "@mui/icons-material/Add";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import { logoutAction } from "@/app/actions";
+import NavigationProgress, { NavigationLoadingRoot } from "@/components/NavigationProgress";
 import StemLogo from "@/components/StemLogo";
 import {
   AppBar,
@@ -141,6 +142,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   } as const;
 
   return (
+    <NavigationLoadingRoot>
     <Box sx={{ display: "flex", minHeight: "100vh", m: 0, bgcolor: isSettings ? "#f7fafc" : "background.default" }}>
       {desktop ? (
         <Box component="nav" sx={{ ...drawerPaperSx, zIndex: 1300, overflowY: "auto", flexShrink: 0 }}>
@@ -176,7 +178,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             bgcolor: "#fff",
             color: "text.primary",
             borderBottom: "1px solid",
-            borderColor: "divider"
+            borderColor: "divider",
+            overflow: "visible"
           }}
         >
           <Toolbar sx={{ minHeight: 64, gap: 1 }}>
@@ -200,6 +203,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
             </Box>
           </Toolbar>
+          <NavigationProgress />
         </AppBar>
         <Box
           component="main"
@@ -218,5 +222,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </Box>
       </Box>
     </Box>
+    </NavigationLoadingRoot>
   );
 }
