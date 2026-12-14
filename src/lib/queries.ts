@@ -526,16 +526,16 @@ export async function previewOrSaveReport(input: {
     };
   }
 
-  const byId = input.report_id
+  const existingById = input.report_id
     ? await db.first<{ id: string }>("SELECT id FROM reports WHERE id = ?", [input.report_id])
     : null;
   const byPupilTerm = await db.first<{ id: string }>(
     "SELECT id FROM reports WHERE pupil_id = ? AND session_id = ? AND term_id = ?",
     [pupilId, session.id, term.id]
   );
-  const existingReport = byId ?? byPupilTerm;
+  const existingReport = existingById ?? byPupilTerm;
   const reportId = existingReport?.id ?? uuid();
-  if (byId && byPupilTerm && byPupilTerm.id !== byId.id) {
+  if (existingById && byPupilTerm && byPupilTerm.id !== existingById.id) {
     await db.batch([
       { sql: "DELETE FROM report_scores WHERE report_id = ?", binds: [byPupilTerm.id] },
       { sql: "DELETE FROM reports WHERE id = ?", binds: [byPupilTerm.id] }
