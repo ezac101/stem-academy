@@ -1,4 +1,5 @@
 import { getGradeBands, getReport } from "@/lib/queries";
+import { displayPupilNo } from "@/lib/pupilNo";
 import { notFound } from "next/navigation";
 import ReportView from "./ReportView";
 
@@ -13,7 +14,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
       termId={report.term_id}
       toolbar={{
         name: report.full_name,
-        pupilNo: report.pupil_no,
+        pupilNo: displayPupilNo(report.pupil_no),
         className: report.class_name,
         sessionLabel: report.session_label,
         termName: report.term_name,
@@ -26,7 +27,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         term_name: report.term_name,
         full_name: report.full_name,
         class_name: report.class_name,
-        pupil_no: report.pupil_no,
+        pupil_no: displayPupilNo(report.pupil_no),
         session_label: report.session_label,
         number_in_class: report.number_in_class,
         performance_percentage: report.performance_percentage,

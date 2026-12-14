@@ -2,6 +2,7 @@ import { v4 as uuid } from "uuid";
 import { getDb } from "./db";
 import { ordinal, round1, round2 } from "./grades";
 import { CLASS_NAME_SQL, formatClassName } from "./className";
+import { displayPupilNo, storedPupilNo } from "./pupilNo";
 import { gradeFromBands, parseGradeBands, type GradeBand } from "./gradeScale";
 import type {
   ClassRow,
@@ -186,7 +187,13 @@ export async function createPupil(input: {
   const id = uuid();
   await db.run(
     "INSERT INTO pupils (id, full_name, pupil_no, current_class_id, created_at) VALUES (?, ?, ?, ?, ?)",
-    [id, normalizePupilName(input.full_name), input.pupil_no.trim(), input.current_class_id, new Date().toISOString()]
+    [
+      id,
+      normalizePupilName(input.full_name),
+      storedPupilNo(input.pupil_no, id),
+      input.current_class_id,
+      new Date().toISOString()
+    ]
   );
   return id;
 }
@@ -198,7 +205,7 @@ export async function updatePupil(
   const db = await getDb();
   await db.run(
     "UPDATE pupils SET full_name = ?, pupil_no = ?, current_class_id = ? WHERE id = ?",
-    [normalizePupilName(input.full_name), input.pupil_no.trim(), input.current_class_id, id]
+    [normalizePupilName(input.full_name), storedPupilNo(input.pupil_no, id), input.current_class_id, id]
   );
 }
 
@@ -375,7 +382,10 @@ export async function upsertPupil(input: {
   current_class_id: string;
 }) {
   const db = await getDb();
-  const existing = await db.first<Pupil>("SELECT * FROM pupils WHERE pupil_no = ?", [input.pupil_no.trim()]);
+  const number = displayPupilNo(input.pupil_no);
+  const existing = number
+    ? await db.first<Pupil>("SELECT * FROM pupils WHERE pupil_no = ?", [number])
+    : null;
   if (existing) {
     await db.run(
       "UPDATE pupils SET full_name = ?, current_class_id = ? WHERE id = ?",
@@ -412,8 +422,8 @@ export async function previewOrSaveReport(input: {
     [session.id, input.term_name]
   );
   if (!klass || !term) throw new Error("Class or term was not found.");
-  if (!input.full_name.trim() || !input.pupil_no.trim()) {
-    throw new Error("Name of Pupil and Pupil's No. are required.");
+  if (!input.full_name.trim()) {
+    throw new Error("Name of Pupil is required.");
   }
   if (input.times_present > input.times_opened) {
     throw new Error("Times Present cannot be more than Times Opened.");
@@ -461,9 +471,10 @@ export async function previewOrSaveReport(input: {
       term.id
     ]);
   } else {
-    const existingPupil = await db.first<Pupil>("SELECT * FROM pupils WHERE pupil_no = ?", [
-      input.pupil_no.trim()
-    ]);
+    const number = displayPupilNo(input.pupil_no);
+    const existingPupil = number
+      ? await db.first<Pupil>("SELECT * FROM pupils WHERE pupil_no = ?", [number])
+      : null;
     pupilId = existingPupil?.id ?? "";
   }
 
@@ -492,7 +503,7 @@ export async function previewOrSaveReport(input: {
 
   if (!input.persist) {
     return {
-      pupil: { full_name: normalizePupilName(input.full_name), pupil_no: input.pupil_no.trim() },
+      pupil: { full_name: normalizePupilName(input.full_name), pupil_no: displayPupilNo(input.pupil_no) },
       class_name: formatClassName(klass.name, klass.suffix),
       term: { ...term, times_opened: input.times_opened },
       grand_total,

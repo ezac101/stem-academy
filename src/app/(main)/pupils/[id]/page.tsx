@@ -1,4 +1,5 @@
 import { getPupil, listReportsForPupil } from "@/lib/queries";
+import { displayPupilNo } from "@/lib/pupilNo";
 import { Card, CardContent, Stack, Typography } from "@mui/material";
 import PageHeader from "@/components/PageHeader";
 import Link from "next/link";
@@ -21,7 +22,7 @@ export default async function PupilPage({ params }: { params: Promise<{ id: stri
         ]}
       />
       <Typography color="text.secondary">
-        {pupil.pupil_no} · {pupil.class_name}
+        {[displayPupilNo(pupil.pupil_no), pupil.class_name].filter(Boolean).join(" · ")}
       </Typography>
       <Card sx={{ borderRadius: "16px" }}>
         <CardContent>

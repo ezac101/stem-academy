@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatClassName } from "@/lib/className";
+import { displayPupilNo } from "@/lib/pupilNo";
 import type { ClassRow, Pupil } from "@/lib/types";
 import PupilRecordModal from "./PupilRecordModal";
 
@@ -137,7 +138,7 @@ export default function PupilsTable({
                   </Button>
                 </Stack>
               </TableCell>
-              <TableCell>{p.pupil_no}</TableCell>
+              <TableCell>{displayPupilNo(p.pupil_no) || "—"}</TableCell>
               <TableCell>{p.class_name}</TableCell>
               <TableCell align="right">
                 <IconButton

@@ -2,6 +2,7 @@
 
 import { deleteReportAction } from "@/app/actions";
 import { formatClassName } from "@/lib/className";
+import { displayPupilNo } from "@/lib/pupilNo";
 import type { ClassRow, Session, Term } from "@/lib/types";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import {
@@ -141,9 +142,11 @@ export default function ReportsTable({
                   </Avatar>
                   <div>
                     <Link href={`/reports/${r.id}`}>{r.full_name}</Link>
-                    <Typography variant="caption" display="block" color="text.secondary">
-                      {r.pupil_no}
-                    </Typography>
+                    {displayPupilNo(r.pupil_no) ? (
+                      <Typography variant="caption" display="block" color="text.secondary">
+                        {displayPupilNo(r.pupil_no)}
+                      </Typography>
+                    ) : null}
                   </div>
                 </Stack>
               </TableCell>

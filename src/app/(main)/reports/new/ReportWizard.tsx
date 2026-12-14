@@ -187,8 +187,8 @@ export default function ReportWizard({
       return;
     }
     if (step === 1) {
-      if (!fullName.trim() || !pupilNo.trim() || !classId || !sessionLabel.trim() || !termName || !numberInClass) {
-        setError("Name, class, pupil number, number in class, session, and term are required.");
+      if (!fullName.trim() || !classId || !sessionLabel.trim() || !termName || !numberInClass) {
+        setError("Name, class, number in class, session, and term are required.");
         return;
       }
       if (!Number.isInteger(Number(numberInClass)) || Number(numberInClass) < 1) {
@@ -309,9 +309,14 @@ export default function ReportWizard({
         <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
           {step === 0 && (
             <Stack spacing={4} alignItems="center" sx={{ py: { xs: 4, md: 8 } }}>
-              <Typography variant="h6" fontWeight={700}>
-                Which programme?
-              </Typography>
+              <Stack spacing={1} alignItems="center" sx={{ textAlign: "center", maxWidth: 480 }}>
+                <Typography variant="h6" fontWeight={700}>
+                  Which programme?
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Pick Grades or Preparatory. That fixes the class list and subject columns for this result.
+                </Typography>
+              </Stack>
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={{ xs: 2, sm: 4 }}
@@ -364,7 +369,11 @@ export default function ReportWizard({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value.toUpperCase())}
               />
-              <Field label="Pupil's No." value={pupilNo} onChange={(e) => setPupilNo(e.target.value)} />
+              <Field
+                label="Pupil's No. (optional)"
+                value={pupilNo}
+                onChange={(e) => setPupilNo(e.target.value)}
+              />
               <Field select label="Class" value={classId} onChange={(e) => setClassId(e.target.value)}>
                 {groupClasses.map((c) => (
                   <MenuItem key={c.id} value={c.id}>

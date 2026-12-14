@@ -79,12 +79,14 @@ export default function ReportSheet({ data }: { data: ReportSheetData }) {
 
         <div className="sheet-meta">
           <Kv
-            rows={[
-              ["Name of Pupil:", data.full_name.toUpperCase()],
-              ["Class:", data.class_name],
-              ["No. in class:", String(data.number_in_class)],
-              ["Pupil's No:", data.pupil_no]
-            ]}
+            rows={
+              [
+                ["Name of Pupil:", data.full_name.toUpperCase()],
+                ["Class:", data.class_name],
+                ["No. in class:", String(data.number_in_class)],
+                data.pupil_no ? ["Pupil's No:", data.pupil_no] : null
+              ].filter(Boolean) as [string, string][]
+            }
           />
           <Kv
             rows={[

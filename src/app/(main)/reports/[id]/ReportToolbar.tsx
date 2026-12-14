@@ -53,7 +53,9 @@ export default function ReportToolbar({
         ]}
         meta={
           <Typography variant="body2" color="text.secondary">
-            {pupilNo} · {className} · {termName} Term {sessionLabel} · {Number(performance).toFixed(2)}% ({grade})
+            {[pupilNo, className, `${termName} Term ${sessionLabel}`, `${Number(performance).toFixed(2)}% (${grade})`]
+              .filter(Boolean)
+              .join(" · ")}
           </Typography>
         }
         belowTitle={

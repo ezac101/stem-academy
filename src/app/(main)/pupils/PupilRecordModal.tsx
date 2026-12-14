@@ -1,6 +1,7 @@
 "use client";
 
 import { deletePupilAction, deleteReportAction, getPupilRecordAction } from "@/app/actions";
+import { displayPupilNo } from "@/lib/pupilNo";
 import ConfirmDelete from "@/components/ConfirmDelete";
 import DataTable from "@/components/DataTable";
 import StatusChip from "@/components/StatusChip";
@@ -84,7 +85,7 @@ export default function PupilRecordModal({
             <div>
               <Typography variant="h6">{data.pupil.full_name}</Typography>
               <Typography variant="body2" color="text.secondary">
-                {data.pupil.pupil_no} · {data.pupil.class_name}
+                {[displayPupilNo(data.pupil.pupil_no), data.pupil.class_name].filter(Boolean).join(" · ")}
               </Typography>
             </div>
           </Stack>
