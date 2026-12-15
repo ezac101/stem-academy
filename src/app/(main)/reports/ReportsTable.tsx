@@ -26,10 +26,9 @@ import PageHeader from "@/components/PageHeader";
 import DataTable from "@/components/DataTable";
 import StatusChip from "@/components/StatusChip";
 import Link from "next/link";
+import { ALL_FILTER, TERM_NAMES } from "@/lib/viewPeriod";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-
-const TERM_NAMES = ["First", "Second", "Third"] as const;
 
 type Row = {
   id: string;
@@ -81,11 +80,13 @@ export default function ReportsTable({
   const tableLoading = filterPending || navLoading;
 
   function set(key: string, value: string) {
-    const p = new URLSearchParams();
-    const next = { ...filters, [key]: value || undefined };
-    Object.entries(next).forEach(([k, v]) => {
-      if (v) p.set(k, v);
-    });
+    const p = new URLSearchParams(searchParams.toString());
+    if (key === "classId") {
+      if (value) p.set("classId", value);
+      else p.delete("classId");
+    } else {
+      p.set(key, value || ALL_FILTER);
+    }
     setFilterPending(true);
     startNav();
     router.push(`/reports?${p.toString()}`);

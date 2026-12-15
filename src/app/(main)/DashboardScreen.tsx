@@ -13,9 +13,13 @@ import {
   Stack,
   Typography
 } from "@mui/material";
+import { useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import PeriodModal from "@/components/PeriodModal";
 import StatusChip from "@/components/StatusChip";
+import type { Session } from "@/lib/types";
+import type { ViewPeriod } from "@/lib/viewPeriod";
 
 function initials(name: string) {
   return name
@@ -35,11 +39,15 @@ const statMeta = [
 
 export default function DashboardScreen({
   period,
+  view,
+  sessions,
   values,
   recent
 }: {
   period: string;
-  values: number[];
+  view: ViewPeriod;
+  sessions: Session[];
+  values: Array<number | null>;
   recent: {
     id: string;
     full_name: string;
@@ -48,6 +56,8 @@ export default function DashboardScreen({
     performance_grade: string;
   }[];
 }) {
+  const [periodOpen, setPeriodOpen] = useState(false);
+
   return (
     <Stack spacing={3}>
       <PageHeader
@@ -58,12 +68,34 @@ export default function DashboardScreen({
             {period || "Overview"} — quick summary of pupils, reports, and attendance.
           </Typography>
         }
-        action={
-          <Button component={Link} href="/reports/new" variant="contained">
-            New result
-          </Button>
-        }
       />
+
+      <Paper
+        sx={{
+          px: { xs: 2, sm: 3 },
+          py: { xs: 2, sm: 2.5 },
+          borderRadius: "16px",
+          border: "1px solid #E3EBF0",
+          boxShadow: "none",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 2
+        }}
+      >
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: "text.secondary" }}>
+            YOU ARE VIEWING RECORDS FOR
+          </Typography>
+          <Typography variant="h5" fontWeight={800} sx={{ mt: 0.5, lineHeight: 1.25 }}>
+            {period}
+          </Typography>
+        </Box>
+        <Button variant="contained" onClick={() => setPeriodOpen(true)} sx={{ height: 44, px: 2.5, fontWeight: 700 }}>
+          Change
+        </Button>
+      </Paper>
+      <PeriodModal open={periodOpen} onClose={() => setPeriodOpen(false)} sessions={sessions} period={view} />
 
       <Box
         sx={{
@@ -103,7 +135,7 @@ export default function DashboardScreen({
                     {item.key}
                   </Typography>
                   <Typography variant="h4" fontWeight={800} sx={{ mt: 0.5, lineHeight: 1.1 }}>
-                    {values[index]}
+                    {values[index] == null ? "—" : values[index]}
                   </Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75, display: "block" }}>
                     {period}

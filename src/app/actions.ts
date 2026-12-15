@@ -17,6 +17,7 @@ import {
   updatePupil
 } from "@/lib/queries";
 import { isAllowedSessionLabel } from "@/lib/sessionLabels";
+import { parseViewPeriod, VIEW_PERIOD_COOKIE } from "@/lib/viewPeriod";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -110,6 +111,28 @@ export async function saveAcademicAction(form: {
     times_opened: form.times_opened
   });
   revalidateSettings();
+}
+
+export async function setViewPeriodAction(value: string) {
+  const period = parseViewPeriod(value);
+  const jar = await cookies();
+  jar.set(VIEW_PERIOD_COOKIE, value || "all", {
+    httpOnly: false,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365
+  });
+  if (period.sessionId && period.termName) {
+    const terms = await listTerms(period.sessionId);
+    const term = terms.find((t) => t.name === period.termName);
+    if (term) {
+      await saveSettings({
+        current_session_id: period.sessionId,
+        current_term_id: term.id
+      });
+    }
+  }
+  revalidatePath("/", "layout");
 }
 
 export async function saveGradeScaleAction(grade_scale: string) {

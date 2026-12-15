@@ -228,10 +228,34 @@ export async function deletePupil(id: string) {
   await db.batch(statements);
 }
 
-export async function dashboardStats() {
+export async function dashboardStats(filters: { sessionId?: string; termName?: string } = {}) {
   const db = await getDb();
-  const pupils = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM pupils");
-  const reports = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM reports");
+  const binds: string[] = [];
+  let periodSql = "";
+  if (filters.sessionId) {
+    periodSql += " AND r.session_id = ?";
+    binds.push(filters.sessionId);
+  }
+  if (filters.termName) {
+    periodSql += " AND t.name = ?";
+    binds.push(filters.termName);
+  }
+  const filtered = Boolean(filters.sessionId || filters.termName);
+  const pupils = filtered
+    ? await db.first<{ n: number }>(
+        `SELECT COUNT(DISTINCT r.pupil_id) AS n
+         FROM reports r
+         JOIN terms t ON t.id = r.term_id
+         WHERE 1=1${periodSql}`,
+        binds
+      )
+    : await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM pupils");
+  const reports = filtered
+    ? await db.first<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM reports r JOIN terms t ON t.id = r.term_id WHERE 1=1${periodSql}`,
+        binds
+      )
+    : await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM reports");
   const recent = await db.all<{
     id: string;
     full_name: string;
@@ -244,9 +268,20 @@ export async function dashboardStats() {
      FROM reports r
      JOIN pupils p ON p.id = r.pupil_id
      JOIN classes c ON c.id = r.class_id
-     ORDER BY r.updated_at DESC LIMIT 10`
+     JOIN terms t ON t.id = r.term_id
+     WHERE 1=1${periodSql}
+     ORDER BY r.updated_at DESC LIMIT 10`,
+    binds
   );
-  return { pupils: pupils?.n ?? 0, reports: reports?.n ?? 0, recent };
+  let timesOpened: number | null = null;
+  if (filters.sessionId && filters.termName) {
+    const term = await db.first<Term>(
+      "SELECT * FROM terms WHERE session_id = ? AND name = ?",
+      [filters.sessionId, filters.termName]
+    );
+    timesOpened = term?.times_opened ?? 0;
+  }
+  return { pupils: pupils?.n ?? 0, reports: reports?.n ?? 0, recent, timesOpened };
 }
 
 export async function listReports(filters: {
@@ -438,17 +473,38 @@ export async function previewOrSaveReport(input: {
   const bands = await getGradeBands();
   const subjects = await listSubjects(klass.group_id);
   const byId = new Map(input.scores.map((s) => [s.subject_id, s]));
-  const computed = subjects.map((subject) => {
+  const computed: {
+    subject_id: string;
+    name: string;
+    assignment: number;
+    test_i: number;
+    test_ii: number;
+    exams: number;
+    ca_total: number;
+    total: number;
+    grade: string;
+    remark: string;
+    class_average: number;
+    position: string;
+  }[] = [];
+  for (const subject of subjects) {
     const row = byId.get(subject.id);
-    if (!row) throw new Error(`Missing scores for ${subject.name}.`);
-    const assignment = requireScore(row.assignment, `${subject.name} assignment`, 10);
-    const test_i = requireScore(row.test_i, `${subject.name} Test I`, 15);
-    const test_ii = requireScore(row.test_ii, `${subject.name} Test II`, 15);
-    const exams = requireScore(row.exams, `${subject.name} exams`, 60);
+    const values = [row?.assignment, row?.test_i, row?.test_ii, row?.exams];
+    const filled = values.filter((v) => v != null && !Number.isNaN(v)).length;
+    if (filled === 0) continue;
+    if (filled < 4) {
+      throw new Error(
+        `Complete every score for ${subject.name}, or leave that subject empty if it was not taken.`
+      );
+    }
+    const assignment = requireScore(row!.assignment as number, `${subject.name} assignment`, 10);
+    const test_i = requireScore(row!.test_i as number, `${subject.name} Test I`, 15);
+    const test_ii = requireScore(row!.test_ii as number, `${subject.name} Test II`, 15);
+    const exams = requireScore(row!.exams as number, `${subject.name} exams`, 60);
     const ca_total = round1(assignment + test_i + test_ii);
     const total = round1(ca_total + exams);
     const graded = gradeFromBands(total, bands);
-    return {
+    computed.push({
       subject_id: subject.id,
       name: subject.name,
       assignment,
@@ -461,8 +517,11 @@ export async function previewOrSaveReport(input: {
       remark: graded.remark,
       class_average: 0,
       position: ""
-    };
-  });
+    });
+  }
+  if (!computed.length) {
+    throw new Error("Enter scores for at least one subject. Leave unused subjects empty.");
+  }
 
   let pupilId = input.pupil_id ?? "";
   if (input.persist) {

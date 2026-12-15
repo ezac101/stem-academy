@@ -9,11 +9,16 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import { logoutAction } from "@/app/actions";
 import NavigationProgress, { NavigationLoadingRoot } from "@/components/NavigationProgress";
+import PeriodModal from "@/components/PeriodModal";
 import StemLogo from "@/components/StemLogo";
+import type { Session } from "@/lib/types";
+import { periodLabel, type ViewPeriod } from "@/lib/viewPeriod";
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import {
   AppBar,
   Box,
   Button,
+  ButtonBase,
   Drawer,
   IconButton,
   List,
@@ -44,11 +49,21 @@ const links = [
   { href: "/settings", label: "Settings", icon: <SettingsIcon /> }
 ];
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({
+  children,
+  sessions,
+  period
+}: {
+  children: React.ReactNode;
+  sessions: Session[];
+  period: ViewPeriod;
+}) {
   const pathname = usePathname();
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up("md"));
   const [open, setOpen] = useState(false);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const viewing = periodLabel(period, sessions);
   const isSettings = pathname.startsWith("/settings");
   const flushPage = (pathname.startsWith("/reports/") && pathname !== "/reports/new") || isSettings;
 
@@ -58,17 +73,47 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const nav = (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 2.5, py: 2.5 }}>
-        <StemLogo size={36} />
-        <Box>
-          <Typography variant="subtitle1" fontWeight={800} lineHeight={1.2} sx={{ color: navText }}>
-            STEM Academy
-          </Typography>
-          <Typography variant="caption" sx={{ color: navMuted }}>
-            Term reports
-          </Typography>
-        </Box>
+      <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: 2, pt: 1.5, pb: 1 }}>
+        <StemLogo size={28} />
+        <Typography variant="subtitle2" fontWeight={800} sx={{ color: navText }}>
+          STEM Academy
+        </Typography>
       </Stack>
+      <Box sx={{ px: 1.5, pt: 1.5, pb: 1.5 }}>
+        <Typography sx={{ px: 0.25, pb: 1, fontSize: 12, lineHeight: 1.4, color: navMuted }}>
+          Choose the school year and term to view.
+        </Typography>
+        <ButtonBase>
+          onClick={() => {
+            setOpen(false);
+            setPeriodOpen(true);
+          }}
+          sx={{
+            display: "flex",
+            width: "100%",
+            alignItems: "center",
+            gap: 1,
+            px: 1.25,
+            py: 1.1,
+            textAlign: "left",
+            borderRadius: "10px",
+            bgcolor: "rgba(255,255,255,0.18)",
+            color: "#fff",
+            border: "1px solid rgba(255,255,255,0.14)",
+            "&:hover": { bgcolor: "rgba(255,255,255,0.24)" }
+          }}
+        >
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography sx={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", opacity: 0.7 }}>
+              SESSION & TERM
+            </Typography>
+            <Typography noWrap sx={{ fontWeight: 700, fontSize: 14, mt: 0.25 }}>
+              {viewing}
+            </Typography>
+          </Box>
+          <KeyboardArrowDownRoundedIcon sx={{ opacity: 0.8 }} />
+        </ButtonBase>
+      </Box>
       <List sx={{ px: 1.5 }}>
         {links.map((link) => {
           const selected =
@@ -210,9 +255,40 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <MenuIcon />
               </IconButton>
             )}
-            <Typography variant="subtitle2" fontWeight={700} sx={{ lineHeight: 1.3, flex: 1, minWidth: 0 }}>
+            <Typography
+              variant="subtitle2"
+              fontWeight={700}
+              sx={{ lineHeight: 1.3, flex: 1, minWidth: 0, display: { xs: "none", sm: "block" } }}
+            >
               STEM ACADEMY Result Management System
             </Typography>
+            <Box sx={{ flex: { xs: 1, sm: "0 1 auto" }, display: "flex", justifyContent: "flex-end" }}>
+              <ButtonBase
+                onClick={() => setPeriodOpen(true)}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                  px: 1.25,
+                  py: 0.75,
+                  textAlign: "left",
+                  borderRadius: "10px",
+                  bgcolor: "#EEF3F7",
+                  border: "1px solid #E3EBF0",
+                  "&:hover": { bgcolor: "#E6EEF4" }
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.06em", color: "text.secondary" }}>
+                    SESSION & TERM
+                  </Typography>
+                  <Typography noWrap sx={{ fontWeight: 700, fontSize: 13, lineHeight: 1.25 }}>
+                    {viewing}
+                  </Typography>
+                </Box>
+                <KeyboardArrowDownRoundedIcon sx={{ color: "text.secondary" }} />
+              </ButtonBase>
+            </Box>
             <Box component="form" action={logoutAction} sx={{ flexShrink: 0 }}>
               <Button
                 type="submit"
@@ -260,6 +336,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </Box>
       </Box>
     </Box>
+    <PeriodModal open={periodOpen} onClose={() => setPeriodOpen(false)} sessions={sessions} period={period} />
     </NavigationLoadingRoot>
   );
 }

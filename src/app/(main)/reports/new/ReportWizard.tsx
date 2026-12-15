@@ -2,6 +2,7 @@
 
 import { previewReportAction, saveReportAction } from "@/app/actions";
 import { formatClassName } from "@/lib/className";
+import { scoresFromRow, validateSubjectScores } from "@/lib/scoreInput";
 import { buildSessionLabelOptions, DEFAULT_SESSION_LABEL, isAllowedSessionLabel } from "@/lib/sessionLabels";
 import type { ClassRow, Session, Settings, Subject, Term } from "@/lib/types";
 import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
@@ -282,10 +283,7 @@ export default function ReportWizard({
       principal_comment: principalComment,
       scores: subjects.map((s) => ({
         subject_id: s.id,
-        assignment: Number(scores[s.id]?.a ?? ""),
-        test_i: Number(scores[s.id]?.t1 ?? ""),
-        test_ii: Number(scores[s.id]?.t2 ?? ""),
-        exams: Number(scores[s.id]?.e ?? "")
+        ...scoresFromRow(scores[s.id])
       }))
     };
   }
@@ -343,27 +341,10 @@ export default function ReportWizard({
       return;
     }
     if (step === 3) {
-      const missing: string[] = [];
-      const cells: string[] = [];
-      for (const s of subjects) {
-        const row = scores[s.id];
-        for (const field of SCORE_FIELDS) {
-          const raw = row?.[field.key] ?? "";
-          const max = field.key === "a" ? 10 : field.key === "e" ? 60 : 15;
-          const n = Number(raw);
-          if (raw === "" || Number.isNaN(n) || n < 0 || n > max) {
-            missing.push(`${s.name} — ${field.label} ${field.hint}`);
-            cells.push(cellKey(s.id, field.key));
-          }
-        }
-      }
+      const { invalidCells: cells, message } = validateSubjectScores(subjects, scores);
       setInvalidCells(cells);
-      if (missing.length) {
-        setError(
-          missing.length === 1
-            ? `Fill in ${missing[0]}.`
-            : `Fill in these empty or invalid scores:\n${missing.join("\n")}`
-        );
+      if (message) {
+        setError(message);
         return;
       }
       await moveTo(4, true);
@@ -653,7 +634,8 @@ export default function ReportWizard({
                   </Paper>
                 ))}
                 <Typography variant="body2" color="text.secondary">
-                  Assign. /10 · Test I /15 · Test II /15 · Exams /60
+                  Assign. /10 · Test I /15 · Test II /15 · Exams /60. Leave a subject empty if it was
+                  not taken — it will not appear on the report.
                 </Typography>
               </Stack>
               <Box sx={{ display: { xs: "none", md: "block" } }}>

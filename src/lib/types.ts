@@ -27,10 +27,10 @@ export type Settings = {
 
 export type ScoreInput = {
   subject_id: string;
-  assignment: number;
-  test_i: number;
-  test_ii: number;
-  exams: number;
+  assignment: number | null;
+  test_i: number | null;
+  test_ii: number | null;
+  exams: number | null;
 };
 
 export type ReportScore = ScoreInput & {

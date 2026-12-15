@@ -6,6 +6,7 @@ import { DeleteStudentButton, PupilRecordActionButtons } from "../PupilRecordAct
 import DataTable from "@/components/DataTable";
 import PageHeader from "@/components/PageHeader";
 import { formatClassName } from "@/lib/className";
+import { scoresFromRow, validateSubjectScores } from "@/lib/scoreInput";
 import { displayPupilNo } from "@/lib/pupilNo";
 import { buildSessionLabelOptions } from "@/lib/sessionLabels";
 import type { ClassRow, Session, Subject, Term } from "@/lib/types";
@@ -125,6 +126,7 @@ export default function PupilRecordScreen({
   const [teacherComment, setTeacherComment] = useState(report?.teacher_comment ?? "");
   const [principalComment, setPrincipalComment] = useState(report?.principal_comment ?? "");
   const [scores, setScores] = useState<Record<string, ScoreRow>>(() => scoreMap(report));
+  const [scoreErrors, setScoreErrors] = useState<string[]>([]);
 
   const sessionOptions = useMemo(() => buildSessionLabelOptions(sessions.map((s) => s.label)), [sessions]);
   const reportClass = classes.find((c) => c.id === reportClassId);
@@ -169,16 +171,9 @@ export default function PupilRecordScreen({
     setError("");
     setSaving(true);
     try {
-      for (const s of subjects) {
-        const row = scores[s.id];
-        for (const field of SCORE_FIELDS) {
-          const raw = row?.[field.key] ?? "";
-          const n = Number(raw);
-          if (raw === "" || Number.isNaN(n) || n < 0 || n > field.max) {
-            throw new Error(`Fill in ${s.name} — ${field.label} ${field.hint}.`);
-          }
-        }
-      }
+      const { invalidCells, message } = validateSubjectScores(subjects, scores);
+      setScoreErrors(invalidCells);
+      if (message) throw new Error(message);
       await saveReportAction({
         full_name: name.trim() || pupil.full_name,
         pupil_no: pupilNo,
@@ -195,10 +190,7 @@ export default function PupilRecordScreen({
         report_id: report.id,
         scores: subjects.map((s) => ({
           subject_id: s.id,
-          assignment: Number(scores[s.id]?.a ?? ""),
-          test_i: Number(scores[s.id]?.t1 ?? ""),
-          test_ii: Number(scores[s.id]?.t2 ?? ""),
-          exams: Number(scores[s.id]?.e ?? "")
+          ...scoresFromRow(scores[s.id])
         }))
       });
       setEditingReport(false);
@@ -363,12 +355,14 @@ export default function PupilRecordScreen({
                           <TextField
                             size="small"
                             value={scores[s.id]?.[field.key] ?? ""}
-                            onChange={(e) =>
+                            error={scoreErrors.includes(`${s.id}:${field.key}`)}
+                            onChange={(e) => {
+                              setScoreErrors((prev) => prev.filter((k) => k !== `${s.id}:${field.key}`));
                               setScores((prev) => ({
                                 ...prev,
                                 [s.id]: { ...(prev[s.id] ?? { a: "", t1: "", t2: "", e: "" }), [field.key]: e.target.value }
-                              }))
-                            }
+                              }));
+                            }}
                           />
                         </TableCell>
                       ))}
@@ -376,6 +370,9 @@ export default function PupilRecordScreen({
                   ))}
                 </TableBody>
               </DataTable>
+              <Typography variant="body2" color="text.secondary">
+                Leave a subject empty if it was not taken — it will not appear on the report.
+              </Typography>
               <TextField
                 label="Class Teacher’s Comment"
                 value={teacherComment}
