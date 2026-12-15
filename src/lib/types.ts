@@ -33,9 +33,14 @@ export type ScoreInput = {
   exams: number | null;
 };
 
-export type ReportScore = ScoreInput & {
+export type ReportScore = {
   id: string;
   report_id: string;
+  subject_id: string;
+  assignment: number;
+  test_i: number;
+  test_ii: number;
+  exams: number;
   ca_total: number;
   total: number;
   class_average: number;
