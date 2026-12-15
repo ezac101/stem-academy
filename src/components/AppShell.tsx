@@ -83,7 +83,7 @@ export default function AppShell({
         <Typography sx={{ px: 0.25, pb: 1, fontSize: 12, lineHeight: 1.4, color: navMuted }}>
           Choose the school year and term to view.
         </Typography>
-        <ButtonBase>
+        <ButtonBase
           onClick={() => {
             setOpen(false);
             setPeriodOpen(true);
